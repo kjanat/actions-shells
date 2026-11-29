@@ -2,7 +2,7 @@
 
 **More shells for `run:`.**
 
-GitHub Actions lets a step pick its interpreter with `shell:`. Out of the box that means bash, pwsh, python, and a few others. This action adds the rest: Rust, Go, Deno, Bun, Kotlin, Swift, C#, F#, Ruby, Perl, PHP, Lua, Julia, R.
+GitHub Actions lets a step pick its interpreter with `shell:`. Out of the box that means bash, pwsh, python, and a few others. This action adds the rest: Rust, Go, Deno, Bun, Kotlin, Swift, C#, F#, Ruby, Perl, PHP, Lua, Julia, R, and MSYS2.
 
 ````yaml
 jobs:
@@ -62,6 +62,7 @@ See the [runtime guides](docs/README.md) for examples, arguments, and prerequisi
 | ------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `actions-shell pwsh {0}`                    | `pwsh -NoLogo -NoProfile -NonInteractive`     | PowerShell 7.4+                                                                          | Sets error preferences at invocation time; stops on PowerShell errors and failed native commands.       |
 | `actions-shell bash {0}`                    | `bash --noprofile --norc -euo pipefail`       | Bash on the runner                                                                       | Stops on unhandled failures, unset variables and failing pipelines. Pass `+u` to allow unset variables. |
+| `actions-shell msys2 {0}`                   | `msys2` shell helper                         | [MSYS2 setup](#msys2)                                                                    | Windows only. Keeps the environment selected by setup-msys2. Unreleased.                                |
 | `actions-shell rust-script {0}`             | [rust-script]                                 | [Rust and script tools](#rust-and-script-tools)                                          | Bare statements, `fn main()`, and embedded Cargo manifests. rust-script caches compiled artifacts.      |
 | `actions-shell cross --target <triple> {0}` | `rust-script --package` + `cross run`         | [Cross guide](https://github.com/kjanat/actions-shells/blob/master/docs/cross.md)        | Inline Rust on another target. Linux host and local Docker or Podman required. Unreleased.              |
 | `actions-shell cargo-script {0}`            | `cargo +nightly -Zscript`                     | [Nightly Rust](#rust-and-script-tools)                                                   | Requires `fn main()`.                                                                                   |
@@ -253,7 +254,7 @@ Supported. The setup action writes both `actions-shell` (sh) and `actions-shell.
 
 ### MSYS2
 
-[setup-msys2](https://github.com/msys2/setup-msys2) puts its own `msys2` shell helper on `PATH`. Use it directly on Windows; you don't need an `actions-shells` step for MSYS2.
+[setup-msys2](https://github.com/msys2/setup-msys2) puts its `msys2` shell helper on `PATH` on Windows. Use it directly if you don't need the Actions Shells CLI.
 
 ```yaml
 jobs:
@@ -266,6 +267,15 @@ jobs:
       - shell: msys2 {0}
         run: echo "$MSYSTEM"
 ```
+
+To use the built-in wrapper (unreleased), add Actions Shells after setup and use:
+
+```yaml
+- shell: actions-shell msys2 {0}
+  run: echo "$MSYSTEM"
+```
+
+The wrapper delegates to the same helper, so it keeps setup's environment, login profile, and Bash behavior. Use `actions-shell doctor msys2` to check it. The wrapper does not install MSYS2.
 
 For an all-MSYS2 job, set `defaults.run.shell: msys2 {0}` at the job level. Keep the setup action before any `run:` steps.
 

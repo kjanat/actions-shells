@@ -89,6 +89,21 @@ describe.skipIf(!available('bash'))('Bash profile', () => {
 	});
 });
 
+describe.skipIf(process.platform !== 'win32' || !available('msys2'))('MSYS2 profile', () => {
+	it('keeps the selected environment and preserves exit status with a spaced script path', () => {
+		const result = run('msys2', 'test -n "$MSYSTEM"\nprintf "%s" "$MSYSTEM"\nexit 23');
+		expect(result.stdout).not.toBe('');
+		if (process.env.MSYSTEM) expect(result.stdout).toBe(process.env.MSYSTEM);
+		expect(result.status, result.stderr).toBe(23);
+	});
+
+	it('checks readiness through the MSYS2 login shell', () => {
+		const result = spawnSync(process.execPath, [cli, 'doctor', 'msys2'], { encoding: 'utf8' });
+		expect(result.status, result.stderr).toBe(0);
+		expect(result.stdout).toContain('GNU bash');
+	});
+});
+
 describe.skipIf(!available('pwsh'))('PowerShell profile', () => {
 	it('runs a bare filename from the working directory', () => {
 		const result = run('pwsh', 'Write-Output "ok"', [], true);

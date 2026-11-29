@@ -77,6 +77,10 @@ jobs:
       - uses: shogo82148/actions-setup-perl@eebc5c886de14ebbfcd2493d49a12007d2c30477 # v1.44.5
         with: { perl-version: "5" }
 
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2
+        if: runner.os == 'Windows'
+        with: { msystem: UCRT64 }
+
       # integration tests spawn cli.mjs against every runtime found on PATH
       - { run: run -- vitest run test/integration, shell: bash }
 
@@ -90,6 +94,13 @@ jobs:
       - name: bash profile
         shell: actions-shell bash {0}
         run: printf 'Bash on %s\n' "${OSTYPE}"
+
+      - name: MSYS2 wrapper
+        if: runner.os == 'Windows'
+        shell: actions-shell msys2 {0}
+        run: |
+          test "$MSYSTEM" = UCRT64
+          command -v pacman
 
       - name: rust-script
         shell: actions-shell rust-script {0}
