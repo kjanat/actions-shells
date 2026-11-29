@@ -251,6 +251,24 @@ Nothing depends on `GITHUB_*` variables, which is also how the test-suite works.
 
 Supported. The setup action writes both `actions-shell` (sh) and `actions-shell.cmd`, using the runner's own Node, and adds their directory to `PATH`. `actions-shells` works as well, so the repository name and the executable name are interchangeable. Paths with spaces are handled; nothing is passed through `cmd.exe` quoting. Swift and Lua are untested on Windows; the Cross adapter supports Linux hosts.
 
+### MSYS2
+
+[setup-msys2](https://github.com/msys2/setup-msys2) puts its own `msys2` shell helper on `PATH`. Use it directly on Windows; you don't need an `actions-shells` step for MSYS2.
+
+```yaml
+jobs:
+  msys2:
+    runs-on: windows-latest
+    steps:
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+      - shell: msys2 {0}
+        run: echo "$MSYSTEM"
+```
+
+For an all-MSYS2 job, set `defaults.run.shell: msys2 {0}` at the job level. Keep the setup action before any `run:` steps.
+
 ## Versioning
 
 - `vX.Y.Z` — immutable release tags.
