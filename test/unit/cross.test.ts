@@ -51,6 +51,11 @@ beforeEach(() => {
 import fs from 'node:fs';
 const [op, ...args] = process.argv.slice(2);
 fs.appendFileSync(process.env.TEST_ENGINE_LOG, JSON.stringify([op, ...args]) + '\\n');
+if (process.env.TEST_ENGINE_STALL === '1') {
+	process.on('SIGTERM', () => {});
+	fs.writeFileSync(process.env.TEST_READY, String(process.pid));
+	await new Promise(resolve => setTimeout(resolve, 60_000));
+}
 const marker = process.env.TEST_CONTAINER;
 if (op === 'info') {
 	console.log('fake engine ready');
@@ -218,6 +223,22 @@ describe.skipIf(process.platform !== 'linux')('cross preparation', () => {
 		expect(log).toContain('["info"]');
 		expect(log).toContain('["rm","--force","actions-shell-cross-');
 	});
+
+	it('returns the execution result when an unresponsive engine exhausts the cleanup deadline', async () => {
+		env.TEST_ENGINE_STALL = '1';
+		const stderr = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+		try {
+			const start = performance.now();
+			expect(await runScript({ adapter: cross, scriptPath: script, userArgs: ['--target=x'], env })).toBe(42);
+			expect(performance.now() - start).toBeLessThan(8000);
+			expect(stderr).toHaveBeenCalledWith(expect.stringContaining('exceeded the cleanup deadline'));
+			const pid = Number(readFileSync(env.TEST_READY as string, 'utf8'));
+			await vi.waitFor(() => expect(() => process.kill(pid, 0)).toThrow('ESRCH'));
+			expect(existsSync(readFileSync(env.TEST_PACKAGE_PATH as string, 'utf8'))).toBe(false);
+		} finally {
+			stderr.mockRestore();
+		}
+	}, 10_000);
 
 	it.each(['preparation', 'startup', 'execution'])('bounds cancellation during %s and reconciles containers', async phase => {
 		env.TEST_CANCEL_AT = phase;

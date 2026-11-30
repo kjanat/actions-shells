@@ -1,13 +1,12 @@
 import { applyEnvOverrides } from '#registry';
 import { rustScript } from '#runtimes/rust-script';
 import type { PreparationContext, RuntimeAdapter, RuntimePreparation, RuntimeTool } from '#types';
-import { execFile } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { copyFileSync, existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { promisify } from 'node:util';
 
 const githubFiles = ['GITHUB_OUTPUT', 'GITHUB_ENV', 'GITHUB_PATH', 'GITHUB_STEP_SUMMARY', 'GITHUB_STATE'];
 
@@ -41,7 +40,38 @@ function validateConfig(_: readonly string[], env: NodeJS.ProcessEnv): void {
 	}
 }
 
-const runEngine = promisify(execFile);
+function runEngine(engine: string, args: string[], env: NodeJS.ProcessEnv, deadline: number): Promise<string> {
+	return new Promise((resolve, reject) => {
+		const child = spawn(engine, args, { env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+		let stdout = '';
+		let stderr = '';
+		child.stdout.setEncoding('utf8').on('data', (chunk: string) => { stdout = (stdout + chunk).slice(-65536); });
+		child.stderr.setEncoding('utf8').on('data', (chunk: string) => { stderr = (stderr + chunk).slice(-4096); });
+		const timer = setTimeout(() => {
+			try {
+				if (child.pid) process.kill(-child.pid, 'SIGKILL');
+			} catch (error) {
+				if ((error as NodeJS.ErrnoException).code !== 'ESRCH') {
+					reject(error);
+				}
+			} finally {
+				child.stdout.destroy();
+				child.stderr.destroy();
+				child.unref();
+			}
+			reject(new Error(`container engine ${args[0]} exceeded the cleanup deadline`));
+		}, Math.max(1, deadline - Date.now()));
+		child.once('error', (error) => {
+			clearTimeout(timer);
+			reject(error);
+		});
+		child.once('close', (code) => {
+			clearTimeout(timer);
+			if (code === 0) resolve(stdout);
+			else reject(new Error(`container engine ${args[0]} failed (${code ?? 'no exit status'}): ${stderr.trim()}`));
+		});
+	});
+}
 
 async function reconcileContainer(
 	engine: string,
@@ -50,12 +80,11 @@ async function reconcileContainer(
 	interrupted: boolean,
 ): Promise<void> {
 	const deadline = Date.now() + 4000;
-	const run = (args: string[]) =>
-		runEngine(engine, args, { env, killSignal: 'SIGKILL', timeout: Math.max(1, deadline - Date.now()) });
+	const run = (args: string[]) => runEngine(engine, args, env, deadline);
 	let error: unknown;
 	for (let attempt = 0; attempt < 4 && Date.now() < deadline; attempt++) {
 		try {
-			const { stdout } = await run(['ps', '-a', '--filter', `name=${container}`, '--format', '{{.Names}}']);
+			const stdout = await run(['ps', '-a', '--filter', `name=${container}`, '--format', '{{.Names}}']);
 			const present = stdout.split(/\r?\n/).some((name) => name.trim() === container);
 			if (present) await run(['rm', '--force', container]);
 			if (!interrupted) return;
