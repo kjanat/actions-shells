@@ -68,10 +68,10 @@ function probe(
 	const base = { runtime: adapter.name, command, resolved, ...input };
 	if (!resolved) return { ...base, version: undefined, status: 'missing' };
 
-	const plan = planSpawn(resolved, buildVersionArgs(adapter, extraArgs));
+	const plan = planSpawn(resolved, buildVersionArgs(adapter, extraArgs), env);
 	const probe = spawnSync(plan.file, plan.args, {
 		encoding: 'utf8',
-		env,
+		env: plan.env,
 		timeout: 60_000,
 		windowsHide: true,
 		windowsVerbatimArguments: plan.windowsVerbatimArguments,

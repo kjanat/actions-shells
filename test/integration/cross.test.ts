@@ -121,15 +121,29 @@ std::process::exit(42);
 		expectClean(result.stderr);
 	});
 
+	function namedContainers(): string[] {
+		const engine = env.CROSS_CONTAINER_ENGINE ?? (spawnSync('docker', ['info']).status === 0 ? 'docker' : 'podman');
+		const result = spawnSync(engine, ['ps', '-a', '--filter', 'name=actions-shell-cross-', '--format', '{{.Names}}'], {
+			env,
+			encoding: 'utf8',
+			timeout: 10_000,
+		});
+		expect(result.status, result.stderr).toBe(0);
+		return result.stdout.split(/\r?\n/).filter(Boolean).sort();
+	}
+
 	it('stops the container on SIGTERM and preserves the signal exit code', async () => {
 		writeFileSync(
 			script,
 			`fn main() {
     println!("ready-to-stop");
-    std::thread::sleep(std::time::Duration::from_secs(2));
+    std::thread::sleep(std::time::Duration::from_secs(5));
     std::fs::write("after-cancel", "still running").unwrap();
 }`,
 		);
+		const baseline = namedContainers();
+		let running: string[] = [];
+		let discoveryError: unknown;
 		const child = spawn(process.execPath, [cli, 'cross', '--target', target, script], {
 			cwd: workspace,
 			env,
@@ -142,7 +156,13 @@ std::process::exit(42);
 			stdout += data;
 			if (!stopped && stdout.includes('ready-to-stop')) {
 				stopped = true;
-				child.kill('SIGTERM');
+				try {
+					running = namedContainers().filter((name) => !baseline.includes(name));
+				} catch (error) {
+					discoveryError = error;
+				} finally {
+					child.kill('SIGTERM');
+				}
 			}
 		});
 		child.stderr.on('data', (data) => {
@@ -154,7 +174,10 @@ std::process::exit(42);
 		});
 		expect(stopped, stderr).toBe(true);
 		expect(status, stderr).toBe(143);
-		await new Promise((resolve) => setTimeout(resolve, 2500));
+		expect(discoveryError).toBeUndefined();
+		expect(running).toHaveLength(1);
+		expect(namedContainers()).toEqual(baseline);
+		await new Promise((resolve) => setTimeout(resolve, 3500));
 		expect(existsSync(path.join(workspace, 'after-cancel'))).toBe(false);
 		expectClean(stderr);
 	});

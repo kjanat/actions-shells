@@ -14,6 +14,7 @@ const executable = invocation?.resolved;
 function pythonVersion(command: string, extraArgs: readonly string[] = []): string | undefined {
 	const plan = planSpawn(command, [...extraArgs, '-c', 'import sys; print("%s.%s" % sys.version_info[:2])']);
 	const probe = spawnSync(plan.file, plan.args, {
+		env: plan.env,
 		encoding: 'utf8',
 		timeout: 10_000,
 		windowsVerbatimArguments: plan.windowsVerbatimArguments,
