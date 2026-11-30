@@ -22,12 +22,13 @@ Install Visual Studio or Visual Studio Build Tools with the **Desktop developmen
 
 ## Architecture
 
-By default the compiler host matches the architecture of Node running the action, and the target matches the host. Place flags before `{0}`.
+By default the compiler host matches the architecture of Node running the
+action, and the target matches the host. Place flags before `{0}`.
 
-| Argument | Values |
-| --- | --- |
-| `--host-arch` | `x86`, `x64`, `arm64` |
-| `--arch` | `x86`, `x64`, `arm`, `arm64` |
+| Argument      | Values                       |
+| ------------- | ---------------------------- |
+| `--host-arch` | `x86`, `x64`, `arm64`        |
+| `--arch`      | `x86`, `x64`, `arm`, `arm64` |
 
 `amd64` and `aarch64` are accepted as aliases for `x64` and `arm64`. Target support depends on the installed MSVC components. For example, `shell: actions-shell msvc --host-arch x64 --arch arm64 {0}` uses the x64-hosted ARM64 compiler.
 
