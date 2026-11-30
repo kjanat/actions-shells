@@ -8,7 +8,7 @@ The examples assume you have installed the language tools and added `actions-she
 | --------------------------------------- | ------------------------------------------------------------ | ---------------------------- |
 | [Bash](bash.md)                         | `actions-shell bash {0}`                                     |                              |
 | [PowerShell](pwsh.md)                   | `actions-shell pwsh {0}`                                     |                              |
-| [Visual Studio](visual-studio.md)       | `actions-shell msvc {0}`                                     | `vs-pwsh`, `msvs`, `vs-cmd` |
+| [Visual Studio](visual-studio.md)       | `actions-shell msvc {0}`                                     | `vs-pwsh`, `msvs`, `vs-cmd`  |
 | [Node.js](node.md)                      | `actions-shell node {0}`                                     | `js`, `javascript`           |
 | [Deno](deno.md)                         | `actions-shell deno {0}`                                     | `ts`, `typescript`           |
 | [Bun](bun.md)                           | `actions-shell bun {0}`                                      |                              |
