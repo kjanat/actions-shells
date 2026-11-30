@@ -50,7 +50,8 @@ async function reconcileContainer(
 	interrupted: boolean,
 ): Promise<void> {
 	const deadline = Date.now() + 4000;
-	const run = (args: string[]) => runEngine(engine, args, { env, timeout: Math.max(1, deadline - Date.now()) });
+	const run = (args: string[]) =>
+		runEngine(engine, args, { env, killSignal: 'SIGKILL', timeout: Math.max(1, deadline - Date.now()) });
 	let error: unknown;
 	for (let attempt = 0; attempt < 4 && Date.now() < deadline; attempt++) {
 		try {

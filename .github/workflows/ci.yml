@@ -322,6 +322,27 @@ jobs:
           "#if !defined(_M_ARM64)`n#error expected ARM64`n#endif" | Set-Content arm64-test.c
           cl.exe /nologo /c arm64-test.c
 
+  e2e-visual-studio-arm64:
+    name: Visual Studio on ARM64
+    needs: check
+    runs-on: windows-11-arm
+    steps:
+      - uses: *Checkout
+      - uses: *Pnpm
+        with: { cache: true, install: false }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - uses: ./
+      - name: Compile and link with the ARM64-hosted toolchain
+        shell: actions-shell msvc --host-arch arm64 --arch arm64 {0}
+        run: |
+          if ($env:VSCMD_ARG_HOST_ARCH -ne 'arm64') { throw "wrong MSVC host" }
+          "#ifndef _M_ARM64`n#error expected ARM64`n#endif`nint main(void) { return 0; }" | Set-Content msvc-native-arm64.c
+          cl.exe /nologo msvc-native-arm64.c
+          & ./msvc-native-arm64.exe
+          $env:ACTIONS_SHELL_VS_PWSH_ARGS = '--host-arch arm64 --arch arm64'
+          actions-shell doctor msvc
+
   e2e-cross:
     name: cross (${{ matrix.target }})
     needs: check
