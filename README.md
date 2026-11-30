@@ -2,7 +2,7 @@
 
 **More shells for `run:`.**
 
-GitHub Actions lets a step pick its interpreter with `shell:`. Out of the box that means bash, pwsh, python, and a few others. This action adds the rest: Rust, Go, Deno, Bun, Kotlin, Swift, C#, F#, Ruby, Perl, PHP, Lua, Julia, R.
+GitHub Actions lets a step pick its interpreter with `shell:`. Out of the box that means bash, pwsh, python, and a few others. This action adds the rest: Rust, Go, Deno, Bun, Kotlin, Swift, C#, F#, Ruby, Perl, PHP, Lua, Julia, R, and MSYS2.
 
 ````yaml
 jobs:
@@ -74,6 +74,7 @@ See the [runtime guides](docs/README.md) for examples, arguments, and prerequisi
 | `actions-shell msvc {0}`                    | Visual Studio Developer PowerShell            | Visual Studio C++ tools and PowerShell 7.4+                                              | Alias for `vs-pwsh`. Windows only.                                                                      |
 | `actions-shell vs-cmd {0}`                  | Visual Studio Developer Command Prompt        | Visual Studio C++ tools                                                                  | Windows batch syntax.                                                                                   |
 | `actions-shell bash {0}`                    | `bash --noprofile --norc -euo pipefail`       | Bash on the runner                                                                       | Stops on unhandled failures, unset variables and failing pipelines. Pass `+u` to allow unset variables. |
+| `actions-shell msys2 {0}`                   | `msys2` shell helper                         | [MSYS2 setup](#msys2)                                                                    | Windows only. Keeps the environment selected by setup-msys2. Unreleased.                                |
 | `actions-shell rust-script {0}`             | [rust-script]                                 | [Rust and script tools](#rust-and-script-tools)                                          | Bare statements, `fn main()`, and embedded Cargo manifests. rust-script caches compiled artifacts.      |
 | `actions-shell cross --target <triple> {0}` | `rust-script --package` + `cross run`         | [Cross guide](https://github.com/kjanat/actions-shells/blob/master/docs/cross.md)        | Inline Rust on another target. Linux host and local Docker or Podman required. Available since v0.2.0.  |
 | `actions-shell cargo-script {0}`            | `cargo +nightly -Zscript`                     | [Nightly Rust](#rust-and-script-tools)                                                   | Requires `fn main()`.                                                                                   |
@@ -262,6 +263,38 @@ Nothing depends on `GITHUB_*` variables, which is also how the test-suite works.
 ## Windows
 
 Supported. The setup action writes both `actions-shell` (sh) and `actions-shell.cmd`, using the runner's own Node, and adds their directory to `PATH`. `actions-shells` works as well, so the repository name and the executable name are interchangeable. Paths with spaces are handled; nothing is passed through `cmd.exe` quoting. Swift and Lua are untested on Windows; the Cross adapter supports Linux hosts.
+
+### MSYS2
+
+[setup-msys2](https://github.com/msys2/setup-msys2) puts its `msys2` shell helper on `PATH` on Windows. Use it directly if you don't need the Actions Shells CLI.
+
+```yaml
+jobs:
+  msys2:
+    runs-on: windows-latest
+    steps:
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+      - shell: msys2 {0}
+        run: echo "$MSYSTEM"
+```
+
+To use the built-in wrapper (unreleased), add Actions Shells after setup and use:
+
+```yaml
+- shell: actions-shell msys2 {0}
+  run: echo "$MSYSTEM"
+```
+
+The wrapper delegates to the same helper, so it keeps setup's environment, login profile, and Bash behavior.
+
+For an all-MSYS2 job, set `defaults.run.shell: msys2 {0}` at the job level. Keep the setup actions before any `run:` steps. Use `pwsh` for the readiness check so the step can find the Actions Shells shim on the Windows `PATH`.
+
+```yaml
+- shell: pwsh
+  run: actions-shell doctor msys2
+```
 
 ## Versioning
 
