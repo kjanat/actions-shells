@@ -186,7 +186,9 @@ export async function runScript(opts: RunOptions): Promise<number> {
 }
 
 function reportCleanup(resource: string, error: unknown): void {
-	process.stderr.write(`actions-shell: could not clean up ${resource}: ${error instanceof Error ? error.message : String(error)}\n`);
+	process.stderr.write(
+		`actions-shell: could not clean up ${resource}: ${error instanceof Error ? error.message : String(error)}\n`,
+	);
 }
 
 function tryCleanup(resource: string, cleanup: () => void): void {
@@ -245,11 +247,15 @@ function spawnStage(stage: Stage, o: SpawnStageOptions): Promise<number> {
 		const cancel = () => {
 			if (windows && child.pid) {
 				const system = process.env.SystemRoot ?? 'C:\\Windows';
-				const result = spawnSync(path.join(system, 'System32', 'taskkill.exe'), ['/pid', String(child.pid), '/t', '/f'], {
-					encoding: 'utf8',
-					windowsHide: true,
-					timeout: 10_000,
-				});
+				const result = spawnSync(
+					path.join(system, 'System32', 'taskkill.exe'),
+					['/pid', String(child.pid), '/t', '/f'],
+					{
+						encoding: 'utf8',
+						windowsHide: true,
+						timeout: 10_000,
+					},
+				);
 				if (result.status !== 0 && child.exitCode === null) {
 					reportCleanup('Windows process tree', result.error ?? result.stderr.trim());
 					signalChild('SIGKILL');

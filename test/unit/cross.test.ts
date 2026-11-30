@@ -47,7 +47,9 @@ beforeEach(() => {
 	`,
 	);
 	const engine = path.join(dir, 'engine.mjs');
-	writeFileSync(engine, `#!${process.execPath}
+	writeFileSync(
+		engine,
+		`#!${process.execPath}
 import fs from 'node:fs';
 const [op, ...args] = process.argv.slice(2);
 fs.appendFileSync(process.env.TEST_ENGINE_LOG, JSON.stringify([op, ...args]) + '\\n');
@@ -73,7 +75,9 @@ if (op === 'info') {
 	}
 	fs.rmSync(marker, { force: true });
 }
-`, { mode: 0o755 });
+`,
+		{ mode: 0o755 },
+	);
 
 	env = {
 		...process.env,
@@ -240,25 +244,35 @@ describe.skipIf(process.platform !== 'linux')('cross preparation', () => {
 		}
 	}, 10_000);
 
-	it.each(['preparation', 'startup', 'execution'])('bounds cancellation during %s and reconciles containers', async phase => {
-		env.TEST_CANCEL_AT = phase;
-		if (phase === 'execution') writeFileSync(env.TEST_CONTAINER as string, '');
-		const controller = new AbortController();
-		const execution = runScript({ adapter: cross, scriptPath: script, userArgs: ['--target=x'], env, signal: controller.signal });
-		try {
-			await vi.waitFor(() => expect(existsSync(env.TEST_READY as string)).toBe(true), { timeout: 5000 });
-			const pid = Number(readFileSync(env.TEST_READY as string, 'utf8'));
-			controller.abort();
-			expect(await execution).toBe(143);
-			expect(() => process.kill(pid, 0)).toThrow('ESRCH');
-			expect(existsSync(readFileSync(env.TEST_PACKAGE_PATH as string, 'utf8'))).toBe(false);
-			expect(existsSync(env.TEST_CONTAINER as string)).toBe(false);
-			expect(existsSync(`${env.TEST_CONTAINER}.retried`)).toBe(phase !== 'preparation');
-		} finally {
-			controller.abort();
-			await execution;
-		}
-	}, 15_000);
+	it.each(['preparation', 'startup', 'execution'])(
+		'bounds cancellation during %s and reconciles containers',
+		async phase => {
+			env.TEST_CANCEL_AT = phase;
+			if (phase === 'execution') writeFileSync(env.TEST_CONTAINER as string, '');
+			const controller = new AbortController();
+			const execution = runScript({
+				adapter: cross,
+				scriptPath: script,
+				userArgs: ['--target=x'],
+				env,
+				signal: controller.signal,
+			});
+			try {
+				await vi.waitFor(() => expect(existsSync(env.TEST_READY as string)).toBe(true), { timeout: 5000 });
+				const pid = Number(readFileSync(env.TEST_READY as string, 'utf8'));
+				controller.abort();
+				expect(await execution).toBe(143);
+				expect(() => process.kill(pid, 0)).toThrow('ESRCH');
+				expect(existsSync(readFileSync(env.TEST_PACKAGE_PATH as string, 'utf8'))).toBe(false);
+				expect(existsSync(env.TEST_CONTAINER as string)).toBe(false);
+				expect(existsSync(`${env.TEST_CONTAINER}.retried`)).toBe(phase !== 'preparation');
+			} finally {
+				controller.abort();
+				await execution;
+			}
+		},
+		15_000,
+	);
 
 	it('reports a missing package generator before allocating a package', () => {
 		expect(() => buildInvocation({

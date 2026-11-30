@@ -111,10 +111,13 @@ describe.skipIf(process.platform !== 'win32' || process.env.ACTIONS_SHELL_TEST_V
 			const child = path.join(workspace, 'child.cjs');
 			const state = path.join(workspace, 'child.json');
 			writeFileSync(script, '& $env:TEST_NODE $env:TEST_CHILD');
-			writeFileSync(child, [
-				"require('node:fs').writeFileSync(process.env.TEST_STATE, JSON.stringify({ pid: process.pid, temp: process.env.TEMP }));",
-				'setInterval(() => {}, 1000);',
-			].join('\n'));
+			writeFileSync(
+				child,
+				[
+					"require('node:fs').writeFileSync(process.env.TEST_STATE, JSON.stringify({ pid: process.pid, temp: process.env.TEMP }));",
+					'setInterval(() => {}, 1000);',
+				].join('\n'),
+			);
 			const controller = new AbortController();
 			const invocation = runScript({
 				adapter: vsPwsh,
@@ -145,6 +148,5 @@ describe.skipIf(process.platform !== 'win32' || process.env.ACTIONS_SHELL_TEST_V
 				await invocation;
 			}
 		});
-
 	},
 );

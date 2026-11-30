@@ -111,9 +111,10 @@ function visualStudioEnvironment(args: readonly string[], env: NodeJS.ProcessEnv
 	const result = parseDeveloperEnvironment(initialized.stdout);
 	delete result.ACTIONS_SHELL_VSDEV_CMD;
 	delete result.ACTIONS_SHELL_VS_NODE;
-	if (parseArch(result.VSCMD_ARG_HOST_ARCH) !== host || parseArch(result.VSCMD_ARG_TGT_ARCH) !== target
-		|| !result.VCToolsInstallDir || !which('cl.exe', result) || !which('link.exe', result))
-	{
+	if (
+		parseArch(result.VSCMD_ARG_HOST_ARCH) !== host || parseArch(result.VSCMD_ARG_TGT_ARCH) !== target
+		|| !result.VCToolsInstallDir || !which('cl.exe', result) || !which('link.exe', result)
+	) {
 		throw new Error(`actions-shell: VsDevCmd.bat did not initialize MSVC for ${host} → ${target}.`);
 	}
 	return result;
@@ -122,7 +123,10 @@ function visualStudioEnvironment(args: readonly string[], env: NodeJS.ProcessEnv
 export function parseDeveloperEnvironment(output: string): NodeJS.ProcessEnv {
 	try {
 		const env: unknown = JSON.parse(output);
-		if (env && typeof env === 'object' && !Array.isArray(env) && Object.values(env).every(value => typeof value === 'string')) {
+		if (
+			env && typeof env === 'object' && !Array.isArray(env)
+			&& Object.values(env).every(value => typeof value === 'string')
+		) {
 			return env as NodeJS.ProcessEnv;
 		}
 	} catch {

@@ -85,11 +85,13 @@ describe('Visual Studio developer environment', () => {
 			status: 0,
 			signal: null,
 		});
-		expect(() => vsPwsh.check?.(['--host-arch', 'arm64', '--arch', 'x64'], {
-			VSCMD_ARG_HOST_ARCH: 'arm64',
-			VSCMD_ARG_TGT_ARCH: 'x86',
-			VSCMD_VER: '18.0',
-		})).toThrow('did not initialize MSVC for arm64 → x64');
+		expect(() =>
+			vsPwsh.check?.(['--host-arch', 'arm64', '--arch', 'x64'], {
+				VSCMD_ARG_HOST_ARCH: 'arm64',
+				VSCMD_ARG_TGT_ARCH: 'x86',
+				VSCMD_VER: '18.0',
+			})
+		).toThrow('did not initialize MSVC for arm64 → x64');
 		expect(spawn.mock.lastCall?.[1]).toEqual(expect.arrayContaining([
 			expect.stringContaining('-host_arch=arm64 -arch=x64'),
 		]));

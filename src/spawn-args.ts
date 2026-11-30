@@ -24,7 +24,9 @@ export function planWindowsBatch(file: string, args: readonly string[], env: Nod
 	}
 	const tokens = [file, ...args].map((value, index) => {
 		if (/["\r\n\0]/.test(value)) {
-			throw new Error('actions-shell: Windows batch paths and arguments cannot contain double quotes, line breaks or NUL.');
+			throw new Error(
+				'actions-shell: Windows batch paths and arguments cannot contain double quotes, line breaks or NUL.',
+			);
 		}
 		if (value === '') return '""';
 		const key = `ACTIONS_SHELL_BATCH_ARG_${index}`;
