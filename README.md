@@ -275,9 +275,14 @@ To use the built-in wrapper (unreleased), add Actions Shells after setup and use
   run: echo "$MSYSTEM"
 ```
 
-The wrapper delegates to the same helper, so it keeps setup's environment, login profile, and Bash behavior. Use `actions-shell doctor msys2` to check it. The wrapper does not install MSYS2.
+The wrapper delegates to the same helper, so it keeps setup's environment, login profile, and Bash behavior.
 
-For an all-MSYS2 job, set `defaults.run.shell: msys2 {0}` at the job level. Keep the setup action before any `run:` steps.
+For an all-MSYS2 job, set `defaults.run.shell: msys2 {0}` at the job level. Keep the setup actions before any `run:` steps. Use `pwsh` for the readiness check so the step can find the Actions Shells shim on the Windows `PATH`.
+
+```yaml
+- shell: pwsh
+  run: actions-shell doctor msys2
+```
 
 ## Versioning
 
