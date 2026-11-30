@@ -43,7 +43,7 @@ jobs:
 ```yaml
 - uses: kjanat/actions-shells@<release-with-visual-studio-support>
 - shell: actions-shell msvc {0}
-  run: make ${env:MAKE_GOAL} WINDOWS_TOOLCHAIN=cl
+  run: make '${{ env.MAKE_GOAL }}' WINDOWS_TOOLCHAIN=cl
 ```
 
 `msvc` runs PowerShell with the Visual Studio C++ build environment. Use `vs-cmd` for batch syntax, or add `--arch arm64` before `{0}` to cross-compile. Both profiles put temporary files on the workspace drive on GitHub Actions. See the [Visual Studio guide](https://github.com/kjanat/actions-shells/blob/master/docs/visual-studio.md).
