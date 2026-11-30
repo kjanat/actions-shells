@@ -139,6 +139,7 @@ function prepare(script: string, args: readonly string[], env: NodeJS.ProcessEnv
 const common = {
 	platforms: ['win32'],
 	envArgsAsRuntimeArgs: true,
+	skipEnvArgsInVersionProbe: true,
 	exampleArgs: ['--arch', 'x64'],
 	check: visualStudioEnvironment,
 } satisfies Partial<RuntimeAdapter>;

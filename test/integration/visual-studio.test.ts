@@ -34,6 +34,27 @@ describe.skipIf(process.platform !== 'win32' || process.env.ACTIONS_SHELL_TEST_V
 			return result;
 		}
 
+		it.each([
+			['vs-pwsh', 'ACTIONS_SHELL_VS_PWSH_ARGS'],
+			['vs-cmd', 'ACTIONS_SHELL_VS_CMD_ARGS'],
+		])('passes %s architecture options to the toolchain check', (runtime, envKey) => {
+			const doctor = (arch: string) =>
+				spawnSync(process.execPath, [cli, 'doctor', runtime], {
+					env: { ...process.env, [envKey]: `--arch ${arch}` },
+					encoding: 'utf8',
+					timeout: 60_000,
+				});
+			const ready = doctor('x86');
+			expect(ready.error).toBeUndefined();
+			expect(ready.status, ready.stdout + ready.stderr).toBe(0);
+
+			const invalid = doctor('invalid');
+			expect(invalid.error).toBeUndefined();
+			expect(invalid.status).toBe(1);
+			expect(invalid.stdout).toContain('prerequisite-check-failed');
+			expect(invalid.stdout).toContain('--arch expects');
+		});
+
 		it('gives native tools a workspace temporary directory and stops on native failures', () => {
 			const result = run('msvc', [
 				'if ((Get-Location).Path -cne $env:GITHUB_WORKSPACE) { throw "wrong working directory" }',
@@ -41,10 +62,11 @@ describe.skipIf(process.platform !== 'win32' || process.env.ACTIONS_SHELL_TEST_V
 				'if (-not (Test-Path -LiteralPath $env:TMPDIR -PathType Container)) { throw "missing TMPDIR" }',
 				'if ($env:TMPDIR -notlike "$env:GITHUB_WORKSPACE\\.actions-shell-temp-*") { throw "wrong TMPDIR" }',
 				'if ($env:ASHELL_PROBE -cne "a=b`nsecond line") { throw "missing environment value" }',
+				'if ($env:VSCMD_ARG_TGT_ARCH -ne "x86") { throw "wrong MSVC target" }',
 				'Get-Command cl.exe, link.exe | Out-Null',
 				'cmd.exe /d /c exit 37',
 				'Write-Output "unreachable"',
-			].join('\n'), { ASHELL_PROBE: 'a=b\nsecond line' });
+			].join('\n'), { ACTIONS_SHELL_VS_PWSH_ARGS: '--arch x86', ASHELL_PROBE: 'a=b\nsecond line' });
 			expect(result.status, result.stderr).toBe(37);
 			expect(result.stdout).not.toContain('unreachable');
 			expect(readdirSync(workspace)).toEqual(['step']);

@@ -19,6 +19,8 @@ export interface RuntimeTool {
 	readonly fallbackCommands?: readonly string[];
 	/** Arguments for doctor's readiness probe. Defaults to `["--version"]`. */
 	readonly versionArgs?: readonly string[];
+	/** Environment arguments are consumed by the adapter and excluded from version probes. */
+	readonly skipEnvArgsInVersionProbe?: boolean;
 	/** Let the adapter position environment arguments alongside caller arguments. */
 	readonly envArgsAsRuntimeArgs?: boolean;
 	/** Only accept executables whose version probe output matches this pattern. */
