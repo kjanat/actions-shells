@@ -13,7 +13,7 @@ jobs:
       - shell: actions-shell msvc {0}
         env:
           MAKE_GOAL: check-dist-windows-amd64
-        run: make ${env:MAKE_GOAL} WINDOWS_TOOLCHAIN=cl
+        run: make '${{ env.MAKE_GOAL }}' WINDOWS_TOOLCHAIN=cl
       - shell: actions-shell vs-cmd {0}
         run: msbuild MySolution.sln /p:Configuration=Release
 ```
