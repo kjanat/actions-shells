@@ -31,6 +31,7 @@ export interface Stage {
 	executable: string;
 	args: string[];
 	stdout?: 'ignore';
+	windowsVerbatimArguments?: boolean;
 }
 
 export interface RuntimePreparation {
@@ -51,6 +52,10 @@ export interface RuntimeAdapter extends RuntimeTool {
 	readonly input: InputSpec;
 	readonly platforms?: readonly NodeJS.Platform[];
 	readonly exampleArgs?: readonly string[];
+	/** Pass the runtime's raw command line directly on Windows. */
+	readonly windowsVerbatimArguments?: boolean;
+	/** Check readiness that cannot be inferred from the executable's version. */
+	check?(args: readonly string[], env: NodeJS.ProcessEnv): void;
 	/** Tools checked by doctor and resolved before preparing input. */
 	requirements?(env: NodeJS.ProcessEnv): readonly RuntimeTool[];
 	/** Prepare input and commands that must succeed before the runtime starts. */

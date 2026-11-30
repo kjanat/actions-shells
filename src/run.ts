@@ -90,7 +90,11 @@ export function buildInvocation(opts: RunOptions): Invocation {
 		try {
 			preparation = adapter.prepare(prepared.path, userArgs, { env, resolve });
 			return {
-				run: { executable: resolved, args: [...prefix, ...adapter.args(preparation.path, userArgs)] },
+				run: {
+					executable: resolved,
+					args: [...prefix, ...adapter.args(preparation.path, userArgs)],
+					...adapter.windowsVerbatimArguments && { windowsVerbatimArguments: true },
+				},
 				prepared,
 				preparation,
 			};
@@ -168,7 +172,7 @@ function spawnStage(stage: Stage, o: SpawnStageOptions): Promise<number> {
 			stdio: [o.stdin, stage.stdout ?? 'inherit', 'inherit'],
 			env: o.env,
 			windowsHide: true,
-			windowsVerbatimArguments: plan.windowsVerbatimArguments,
+			windowsVerbatimArguments: stage.windowsVerbatimArguments ?? plan.windowsVerbatimArguments,
 		});
 
 		let interrupted: NodeJS.Signals | undefined;

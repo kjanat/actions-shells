@@ -1,3 +1,4 @@
+import { applyEnvOverrides } from '#registry';
 import { resolveCommand } from '#run';
 import { planSpawn } from '#spawn-args';
 import type { RuntimeAdapter, RuntimeTool } from '#types';
@@ -19,6 +20,7 @@ export interface DoctorReport {
 	version: string | undefined;
 	status: DoctorStatus;
 	requirements?: DoctorReport[];
+	detail?: string;
 }
 
 export function describeInput(adapter: RuntimeAdapter): { input: string; extension: string } {
@@ -38,7 +40,17 @@ export function doctor(
 	if (adapter.platforms && !adapter.platforms.includes(process.platform)) {
 		return { ...report, status: 'unsupported-platform' };
 	}
-	if (report.status !== 'ready' || !adapter.requirements) return report;
+	if (report.status !== 'ready') return report;
+	try {
+		if (adapter.check) adapter.check(applyEnvOverrides(adapter, env).extraArgs, env);
+	} catch (error) {
+		return {
+			...report,
+			status: 'prerequisite-check-failed',
+			detail: error instanceof Error ? error.message : String(error),
+		};
+	}
+	if (!adapter.requirements) return report;
 	const requirements = adapter.requirements(env).map((tool) => probe(tool, env));
 	return {
 		...report,
@@ -82,6 +94,7 @@ export function formatReport(r: DoctorReport): string {
 		['version', r.version ?? 'unknown'],
 		['status', r.status],
 	];
+	if (r.detail) rows.push(['details', r.detail]);
 	const width = Math.max(...rows.map(([k]) => k.length)) + 1;
 	const text = rows.map(([k, v]) => `${`${k}:`.padEnd(width + 1)}${v}`).join('\n');
 	const requirements = r.requirements?.map((tool) =>

@@ -22,6 +22,8 @@ describe('registry', () => {
 		expect(resolveRuntime('rust-script')?.name).toBe('rust-script');
 		expect(resolveRuntime('rust')?.name).toBe('rust-script');
 		expect(resolveRuntime('Go')?.name).toBe('go');
+		expect(resolveRuntime('msvc')?.name).toBe('vs-pwsh');
+		expect(resolveRuntime('msvs')?.name).toBe('vs-pwsh');
 		expect(resolveRuntime('nope')).toBeUndefined();
 	});
 
@@ -43,7 +45,7 @@ describe('registry', () => {
 	it('places the script path last for every file-based adapter', () => {
 		const script = path.resolve('/tmp/script');
 		for (const a of allRuntimes()) {
-			if (a.input.kind !== 'file') continue;
+			if (a.input.kind !== 'file' || a.prepare) continue;
 			const args = a.compile
 				? a.compile(script, ['--flag']).args
 				: a.args(script, ['--flag']);

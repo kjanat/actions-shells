@@ -3,6 +3,7 @@ import { pwsh } from '#runtimes/pwsh';
 import { python } from '#runtimes/python';
 import { rustScript } from '#runtimes/rust-script';
 import { uvPython } from '#runtimes/uv-python';
+import { vsCmd, vsPwsh } from '#runtimes/visual-studio';
 import type { RuntimeAdapter } from '#types';
 
 const file = (extension?: string) =>
@@ -46,6 +47,8 @@ export const adapters: readonly RuntimeAdapter[] = [
 		notes: 'Enables errexit, nounset and pipefail. Pass +u or +e to opt out; normal Bash conditional rules apply.',
 	},
 	pwsh,
+	vsPwsh,
+	vsCmd,
 
 	// JavaScript family
 	{
@@ -200,6 +203,8 @@ export const adapters: readonly RuntimeAdapter[] = [
 
 /** Alias → canonical adapter name. */
 export const aliases: Readonly<Record<string, string>> = {
+	msvc: 'vs-pwsh',
+	msvs: 'vs-pwsh',
 	rust: 'rust-script',
 	js: 'node',
 	javascript: 'node',

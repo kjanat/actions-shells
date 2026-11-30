@@ -4,6 +4,10 @@ Changes are grouped by release, newest first. Release dates use UTC.
 
 ## [Unreleased]
 
+### Added
+
+- Run Windows steps in Visual Studio Developer PowerShell (`msvc`, `vs-pwsh`) or Developer Command Prompt (`vs-cmd`). The shells discover Visual Studio or Build Tools, support MSVC host and target selection, and use the workspace drive for temporary files on GitHub Actions.
+
 ### Changed
 
 - Build the package tarball with `pnpm pack` and publish the same archive to npmjs.org and GitHub Packages.
