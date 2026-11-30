@@ -274,7 +274,7 @@ jobs:
           }
           'int main(void) { return 0; }' | Set-Content msvc-test.c
           cl.exe /nologo msvc-test.c
-          .\msvc-test.exe
+          & ./msvc-test.exe
       - name: Cross-compile for x86 from cmd
         shell: actions-shell vs-cmd --host-arch x64 --arch x86 {0}
         run: |
