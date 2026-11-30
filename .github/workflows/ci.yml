@@ -253,6 +253,36 @@ jobs:
           let status = Command::new("cargo").arg("--version").status().unwrap();
           std::process::exit(status.code().unwrap_or(1));
 
+  e2e-visual-studio:
+    name: Visual Studio developer shells
+    needs: check
+    runs-on: windows-latest
+    steps:
+      - uses: *Checkout
+      - parallel: *PnpmRunner
+      - run: runner i -f build
+      - { uses: ./, with: { doctor: true, runtimes: "vs-pwsh, vs-cmd" } }
+      - name: Run Windows profile tests
+        run: pnpm exec vitest run test/integration/visual-studio.test.ts
+        env: { ACTIONS_SHELL_TEST_VS: "1" }
+      - name: Compile and link for x64
+        shell: actions-shell msvc {0}
+        env: { TMPDIR: "/d/tmp" }
+        run: |
+          if ([IO.Path]::GetPathRoot($env:TMPDIR) -ne [IO.Path]::GetPathRoot($env:GITHUB_WORKSPACE)) {
+            throw "TMPDIR must be on the workspace drive"
+          }
+          'int main(void) { return 0; }' | Set-Content msvc-test.c
+          cl.exe /nologo msvc-test.c
+          & ./msvc-test.exe
+      - name: Cross-compile for x86 from cmd
+        shell: actions-shell vs-cmd --host-arch x64 --arch x86 {0}
+        run: |
+          @echo off
+          if /i not "%VSCMD_ARG_TGT_ARCH%"=="x86" exit /b 1
+          cl.exe /nologo /Fex86-test.exe msvc-test.c || exit /b
+          x86-test.exe
+
   e2e-cross:
     name: cross (${{ matrix.target }})
     needs: check

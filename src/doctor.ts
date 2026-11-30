@@ -1,4 +1,5 @@
-import { resolveCommand } from '#run';
+import { applyEnvOverrides } from '#registry';
+import { buildVersionArgs, resolveCommand } from '#run';
 import { planSpawn } from '#spawn-args';
 import type { RuntimeAdapter, RuntimeTool } from '#types';
 import { spawnSync } from 'node:child_process';
@@ -19,6 +20,7 @@ export interface DoctorReport {
 	version: string | undefined;
 	status: DoctorStatus;
 	requirements?: DoctorReport[];
+	detail?: string;
 }
 
 export function describeInput(adapter: RuntimeAdapter): { input: string; extension: string } {
@@ -38,7 +40,17 @@ export function doctor(
 	if (adapter.platforms && !adapter.platforms.includes(process.platform)) {
 		return { ...report, status: 'unsupported-platform' };
 	}
-	if (report.status !== 'ready' || !adapter.requirements) return report;
+	if (report.status !== 'ready') return report;
+	try {
+		if (adapter.check) adapter.check(applyEnvOverrides(adapter, env).extraArgs, env);
+	} catch (error) {
+		return {
+			...report,
+			status: 'prerequisite-check-failed',
+			detail: error instanceof Error ? error.message : String(error),
+		};
+	}
+	if (!adapter.requirements) return report;
 	const requirements = adapter.requirements(env).map((tool) => probe(tool, env));
 	return {
 		...report,
@@ -56,9 +68,7 @@ function probe(
 	const base = { runtime: adapter.name, command, resolved, ...input };
 	if (!resolved) return { ...base, version: undefined, status: 'missing' };
 
-	const versionArgs = adapter.versionArgs ?? ['--version'];
-	const args = adapter.envArgsAsRuntimeArgs ? [...versionArgs, ...extraArgs] : [...extraArgs, ...versionArgs];
-	const plan = planSpawn(resolved, args);
+	const plan = planSpawn(resolved, buildVersionArgs(adapter, extraArgs));
 	const probe = spawnSync(plan.file, plan.args, {
 		encoding: 'utf8',
 		env,
@@ -82,6 +92,7 @@ export function formatReport(r: DoctorReport): string {
 		['version', r.version ?? 'unknown'],
 		['status', r.status],
 	];
+	if (r.detail) rows.push(['details', r.detail]);
 	const width = Math.max(...rows.map(([k]) => k.length)) + 1;
 	const text = rows.map(([k, v]) => `${`${k}:`.padEnd(width + 1)}${v}`).join('\n');
 	const requirements = r.requirements?.map((tool) =>

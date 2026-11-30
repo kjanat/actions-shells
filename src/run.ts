@@ -31,6 +31,12 @@ export interface RunOptions {
 	env?: NodeJS.ProcessEnv;
 }
 
+export function buildVersionArgs(tool: RuntimeTool, extraArgs: readonly string[]): string[] {
+	const versionArgs = tool.versionArgs ?? ['--version'];
+	if (tool.skipEnvArgsInVersionProbe) return [...versionArgs];
+	return tool.envArgsAsRuntimeArgs ? [...versionArgs, ...extraArgs] : [...extraArgs, ...versionArgs];
+}
+
 /** Resolve the executable for an adapter, honouring env overrides and fallbacks. */
 export function resolveCommand(
 	adapter: RuntimeTool,
@@ -42,7 +48,7 @@ export function resolveCommand(
 		const resolved = which(name, env);
 		if (!resolved) continue;
 		if (adapter.requiredVersion) {
-			const plan = planSpawn(resolved, [...extraArgs, ...(adapter.versionArgs ?? ['--version'])]);
+			const plan = planSpawn(resolved, buildVersionArgs(adapter, extraArgs));
 			const probe = spawnSync(plan.file, plan.args, {
 				env,
 				encoding: 'utf8',
@@ -90,7 +96,11 @@ export function buildInvocation(opts: RunOptions): Invocation {
 		try {
 			preparation = adapter.prepare(prepared.path, userArgs, { env, resolve });
 			return {
-				run: { executable: resolved, args: [...prefix, ...adapter.args(preparation.path, userArgs)] },
+				run: {
+					executable: resolved,
+					args: [...prefix, ...adapter.args(preparation.path, userArgs)],
+					...adapter.windowsVerbatimArguments && { windowsVerbatimArguments: true },
+				},
 				prepared,
 				preparation,
 			};
@@ -168,7 +178,7 @@ function spawnStage(stage: Stage, o: SpawnStageOptions): Promise<number> {
 			stdio: [o.stdin, stage.stdout ?? 'inherit', 'inherit'],
 			env: o.env,
 			windowsHide: true,
-			windowsVerbatimArguments: plan.windowsVerbatimArguments,
+			windowsVerbatimArguments: stage.windowsVerbatimArguments ?? plan.windowsVerbatimArguments,
 		});
 
 		let interrupted: NodeJS.Signals | undefined;

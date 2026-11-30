@@ -38,6 +38,16 @@ jobs:
           std::process::exit(status.code().unwrap_or(1));
 ````
 
+## Visual Studio on Windows
+
+```yaml
+- uses: kjanat/actions-shells@<release-with-visual-studio-support>
+- shell: actions-shell msvc {0}
+  run: make '${{ env.MAKE_GOAL }}' WINDOWS_TOOLCHAIN=cl
+```
+
+`msvc` runs PowerShell with the Visual Studio C++ build environment. Use `vs-cmd` for batch syntax, or add `--arch arm64` before `{0}` to cross-compile. Both profiles put temporary files on the workspace drive on GitHub Actions. See the [Visual Studio guide](https://github.com/kjanat/actions-shells/blob/master/docs/visual-studio.md).
+
 ## How it works
 
 GitHub writes the `run:` body to an extensionless temp file and substitutes its path for `{0}`. `actions-shell <runtime> {0}` turns that file into valid input for the runtime and execs it:
@@ -61,6 +71,8 @@ See the [runtime guides](docs/README.md) for examples, arguments, and prerequisi
 | `shell:`                                    | Runs                                          | Setup                                                                                    | Notes                                                                                                   |
 | ------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `actions-shell pwsh {0}`                    | `pwsh -NoLogo -NoProfile -NonInteractive`     | PowerShell 7.4+                                                                          | Sets error preferences at invocation time; stops on PowerShell errors and failed native commands.       |
+| `actions-shell msvc {0}`                    | Visual Studio Developer PowerShell            | Visual Studio C++ tools and PowerShell 7.4+                                              | Alias for `vs-pwsh`. Windows only.                                                                      |
+| `actions-shell vs-cmd {0}`                  | Visual Studio Developer Command Prompt        | Visual Studio C++ tools                                                                  | Windows batch syntax.                                                                                   |
 | `actions-shell bash {0}`                    | `bash --noprofile --norc -euo pipefail`       | Bash on the runner                                                                       | Stops on unhandled failures, unset variables and failing pipelines. Pass `+u` to allow unset variables. |
 | `actions-shell rust-script {0}`             | [rust-script]                                 | [Rust and script tools](#rust-and-script-tools)                                          | Bare statements, `fn main()`, and embedded Cargo manifests. rust-script caches compiled artifacts.      |
 | `actions-shell cross --target <triple> {0}` | `rust-script --package` + `cross run`         | [Cross guide](https://github.com/kjanat/actions-shells/blob/master/docs/cross.md)        | Inline Rust on another target. Linux host and local Docker or Podman required. Available since v0.2.0.  |
