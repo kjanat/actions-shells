@@ -40,8 +40,8 @@ export interface RuntimePreparation {
 	path: string;
 	stages: readonly Stage[];
 	env: NodeJS.ProcessEnv;
-	/** Stop external resources as well as the command's process group on cancellation. */
-	onSignal?(signal: NodeJS.Signals): void;
+	/** Reconcile external resources after the main command or an interruption. */
+	teardown?(interrupted: boolean): Promise<void>;
 	cleanup(): void;
 }
 

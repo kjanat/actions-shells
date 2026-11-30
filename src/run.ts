@@ -5,8 +5,9 @@ import { planSpawn } from '#spawn-args';
 import type { RuntimeAdapter, RuntimePreparation, RuntimeTool, Stage } from '#types';
 import { which } from '#which';
 import { spawn, spawnSync } from 'node:child_process';
-import { openSync, rmSync } from 'node:fs';
+import { closeSync, openSync, rmSync } from 'node:fs';
 import os from 'node:os';
+import path from 'node:path';
 
 export class RuntimeNotFoundError extends Error {
 	constructor(
@@ -29,6 +30,7 @@ export interface RunOptions {
 	scriptPath: string;
 	userArgs: readonly string[];
 	env?: NodeJS.ProcessEnv;
+	signal?: AbortSignal;
 }
 
 export function buildVersionArgs(tool: RuntimeTool, extraArgs: readonly string[]): string[] {
@@ -48,9 +50,9 @@ export function resolveCommand(
 		const resolved = which(name, env);
 		if (!resolved) continue;
 		if (adapter.requiredVersion) {
-			const plan = planSpawn(resolved, buildVersionArgs(adapter, extraArgs));
+			const plan = planSpawn(resolved, buildVersionArgs(adapter, extraArgs), env);
 			const probe = spawnSync(plan.file, plan.args, {
-				env,
+				env: plan.env,
 				encoding: 'utf8',
 				timeout: 10_000,
 				windowsHide: true,
@@ -73,7 +75,10 @@ export interface Invocation {
 	preparation?: RuntimePreparation;
 }
 
-/** Build the full invocation (compile + run stages) without running anything. */
+/**
+ * Build the invocation without starting its subprocesses. Preparation may allocate files.
+ * A direct caller owns preparation.cleanup() and cleanupSource(prepared) for the returned invocation.
+ */
 export function buildInvocation(opts: RunOptions): Invocation {
 	const env = opts.env ?? process.env;
 	const { adapter } = opts;
@@ -105,7 +110,7 @@ export function buildInvocation(opts: RunOptions): Invocation {
 				preparation,
 			};
 		} catch (error) {
-			preparation?.cleanup();
+			tryCleanup('runtime preparation', () => preparation?.cleanup());
 			cleanupSource(prepared, env);
 			throw error;
 		}
@@ -127,36 +132,68 @@ export async function runScript(opts: RunOptions): Promise<number> {
 	const inv = buildInvocation(opts);
 	const env = inv.preparation?.env ?? opts.env ?? process.env;
 	const debug = env.ACTIONS_SHELL_DEBUG === '1' || env.ACTIONS_SHELL_DEBUG === 'true';
-	const cancellation = inv.preparation?.onSignal ? { onSignal: inv.preparation.onSignal } : {};
+	const controller = new AbortController();
+	const onInt = () => controller.abort('SIGINT');
+	const onTerm = () => controller.abort('SIGTERM');
+	const onBreak = () => controller.abort('SIGBREAK');
+	process.on('SIGINT', onInt);
+	process.on('SIGTERM', onTerm);
+	if (process.platform === 'win32') process.on('SIGBREAK', onBreak);
+	opts.signal?.addEventListener('abort', onTerm, { once: true });
+	if (opts.signal?.aborted) onTerm();
 
+	let code = 0;
+	let ran = false;
+	let input: number | undefined;
+	const stageOptions = { debug, env, signal: controller.signal, group: Boolean(inv.preparation?.teardown) };
 	try {
-		for (const stage of inv.preparation?.stages ?? []) {
-			const code = await spawnStage(stage, { debug, env, stdin: 'inherit', ...cancellation });
-			if (code !== 0) return code;
+		const stages = [...(inv.preparation?.stages ?? []), ...(inv.compile ? [inv.compile] : []), inv.run];
+		for (const stage of stages) {
+			if (controller.signal.aborted) break;
+			if (stage === inv.run) {
+				if (inv.prepared.useStdin) input = openSync(inv.prepared.original, 'r');
+				ran = true;
+			}
+			code = await spawnStage(stage, { ...stageOptions, stdin: input ?? 'inherit' });
+			if (code !== 0) break;
 		}
-		if (inv.compile) {
-			const code = await spawnStage(inv.compile, { debug, env, stdin: 'inherit' });
-			if (code !== 0) return code;
-		}
-		return await spawnStage(inv.run, {
-			...cancellation,
-			debug,
-			env,
-			stdin: inv.prepared.useStdin ? openSync(inv.prepared.original, 'r') : 'inherit',
-		});
 	} finally {
-		inv.preparation?.cleanup();
-		cleanupSource(inv.prepared, env);
-		if (inv.compile) cleanupArtifact(inv.compile.output, env);
+		try {
+			if (inv.preparation?.teardown && (ran || controller.signal.aborted)) {
+				await inv.preparation.teardown(controller.signal.aborted);
+			}
+		} catch (error) {
+			reportCleanup('external resources', error);
+		} finally {
+			tryCleanup('runtime preparation', () => inv.preparation?.cleanup());
+			tryCleanup('prepared source', () => cleanupSource(inv.prepared, env));
+			if (input !== undefined) {
+				const fd = input;
+				tryCleanup('script input', () => closeSync(fd));
+			}
+			if (inv.compile && env.ACTIONS_SHELL_KEEP !== '1' && env.ACTIONS_SHELL_KEEP !== 'true') {
+				const { output } = inv.compile;
+				tryCleanup('compiled artifact', () => rmSync(output, { force: true }));
+			}
+			opts.signal?.removeEventListener('abort', onTerm);
+			process.off('SIGINT', onInt);
+			process.off('SIGTERM', onTerm);
+			if (process.platform === 'win32') process.off('SIGBREAK', onBreak);
+		}
 	}
+
+	return controller.signal.aborted ? signalExitCode(controller.signal.reason as NodeJS.Signals) : code;
 }
 
-function cleanupArtifact(file: string, env: NodeJS.ProcessEnv): void {
-	if (env.ACTIONS_SHELL_KEEP === '1' || env.ACTIONS_SHELL_KEEP === 'true') return;
+function reportCleanup(resource: string, error: unknown): void {
+	process.stderr.write(`actions-shell: could not clean up ${resource}: ${error instanceof Error ? error.message : String(error)}\n`);
+}
+
+function tryCleanup(resource: string, cleanup: () => void): void {
 	try {
-		rmSync(file, { force: true });
-	} catch {
-		/* best effort */
+		cleanup();
+	} catch (error) {
+		reportCleanup(resource, error);
 	}
 }
 
@@ -164,44 +201,68 @@ interface SpawnStageOptions {
 	debug: boolean;
 	env: NodeJS.ProcessEnv;
 	stdin: number | 'inherit';
-	onSignal?: (signal: NodeJS.Signals) => void;
+	signal: AbortSignal;
+	group: boolean;
 }
+
+const terminationGraceMs = 2000;
 
 function spawnStage(stage: Stage, o: SpawnStageOptions): Promise<number> {
 	const { executable, args } = stage;
+	const plan = planSpawn(executable, args, o.env);
 	if (o.debug) process.stderr.write(`actions-shell: ${[executable, ...args].map(quote).join(' ')}\n`);
 	return new Promise<number>((resolve) => {
-		const plan = planSpawn(executable, args);
-		const processGroup = Boolean(o.onSignal) && process.platform !== 'win32';
+		const windows = process.platform === 'win32';
+		const group = o.group && !windows;
 		const child = spawn(plan.file, plan.args, {
-			detached: processGroup,
+			detached: group,
 			stdio: [o.stdin, stage.stdout ?? 'inherit', 'inherit'],
-			env: o.env,
+			env: plan.env,
 			windowsHide: true,
 			windowsVerbatimArguments: stage.windowsVerbatimArguments ?? plan.windowsVerbatimArguments,
 		});
+		let escalation: NodeJS.Timeout | undefined;
+		let deadline: NodeJS.Timeout | undefined;
+		let finished = false;
 
-		let interrupted: NodeJS.Signals | undefined;
-		const forward = (signal: NodeJS.Signals) => () => {
-			interrupted ??= signal;
-			if (processGroup && child.pid) {
-				try {
-					process.kill(-child.pid, signal);
-				} catch (error) {
-					if ((error as NodeJS.ErrnoException).code !== 'ESRCH') throw error;
-				}
-			} else if (!child.killed) child.kill(signal);
-			o.onSignal?.(signal);
+		const signalChild = (signal: NodeJS.Signals) => {
+			try {
+				if (group && child.pid) process.kill(-child.pid, signal);
+				else child.kill(signal);
+			} catch (error) {
+				if ((error as NodeJS.ErrnoException).code !== 'ESRCH') reportCleanup('child process', error);
+			}
 		};
-		const onInt = forward('SIGINT');
-		const onTerm = forward('SIGTERM');
-		process.on('SIGINT', onInt);
-		process.on('SIGTERM', onTerm);
-
 		const finish = (code: number) => {
-			process.off('SIGINT', onInt);
-			process.off('SIGTERM', onTerm);
-			resolve(interrupted ? signalExitCode(interrupted) : code);
+			if (finished) return;
+			finished = true;
+			clearTimeout(escalation);
+			clearTimeout(deadline);
+			o.signal.removeEventListener('abort', cancel);
+			if (o.signal.aborted && group) signalChild('SIGKILL');
+			resolve(o.signal.aborted ? signalExitCode(o.signal.reason as NodeJS.Signals) : code);
+		};
+		const cancel = () => {
+			if (windows && child.pid) {
+				const system = process.env.SystemRoot ?? 'C:\\Windows';
+				const result = spawnSync(path.join(system, 'System32', 'taskkill.exe'), ['/pid', String(child.pid), '/t', '/f'], {
+					encoding: 'utf8',
+					windowsHide: true,
+					timeout: 10_000,
+				});
+				if (result.status !== 0 && child.exitCode === null) {
+					reportCleanup('Windows process tree', result.error ?? result.stderr.trim());
+					signalChild('SIGKILL');
+				}
+			} else {
+				signalChild(o.signal.reason as NodeJS.Signals);
+				escalation = setTimeout(() => signalChild('SIGKILL'), terminationGraceMs);
+			}
+			deadline = setTimeout(() => {
+				reportCleanup('child process', 'termination did not complete');
+				child.unref();
+				finish(1);
+			}, terminationGraceMs * 2);
 		};
 
 		child.on('error', (err) => {
@@ -209,13 +270,11 @@ function spawnStage(stage: Stage, o: SpawnStageOptions): Promise<number> {
 			finish(127);
 		});
 		child.on('exit', (code, signal) => {
-			if (signal) {
-				process.stderr.write(`actions-shell: ${executable} terminated by ${signal}\n`);
-				finish(signalExitCode(signal));
-			} else {
-				finish(code ?? 1);
-			}
+			if (signal && !o.signal.aborted) process.stderr.write(`actions-shell: ${executable} terminated by ${signal}\n`);
+			finish(signal ? signalExitCode(signal) : code ?? 1);
 		});
+		o.signal.addEventListener('abort', cancel, { once: true });
+		if (o.signal.aborted) cancel();
 	});
 }
 

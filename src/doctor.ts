@@ -64,23 +64,36 @@ function probe(
 	env: NodeJS.ProcessEnv,
 	input = { input: 'n/a', extension: 'n/a' },
 ): DoctorReport {
-	const { command, resolved, extraArgs } = resolveCommand(adapter, env);
-	const base = { runtime: adapter.name, command, resolved, ...input };
-	if (!resolved) return { ...base, version: undefined, status: 'missing' };
+	const base = { runtime: adapter.name, ...input };
+	let invocation: ReturnType<typeof resolveCommand> | undefined;
+	try {
+		invocation = resolveCommand(adapter, env);
+		const { command, resolved, extraArgs } = invocation;
+		const info = { ...base, command, resolved };
+		if (!resolved) return { ...info, version: undefined, status: 'missing' };
 
-	const plan = planSpawn(resolved, buildVersionArgs(adapter, extraArgs));
-	const probe = spawnSync(plan.file, plan.args, {
-		encoding: 'utf8',
-		env,
-		timeout: 60_000,
-		windowsHide: true,
-		windowsVerbatimArguments: plan.windowsVerbatimArguments,
-	});
-	const text = `${probe.stdout ?? ''}\n${probe.stderr ?? ''}`.trim();
-	const firstLine = text.split(/\r?\n/)
-		.find((l) => l.trim() !== '')?.trim();
-	if (probe.status !== 0 || !firstLine) return { ...base, version: firstLine, status: 'version-check-failed' };
-	return { ...base, version: firstLine, status: 'ready' };
+		const plan = planSpawn(resolved, buildVersionArgs(adapter, extraArgs), env);
+		const probe = spawnSync(plan.file, plan.args, {
+			encoding: 'utf8',
+			env: plan.env,
+			timeout: 60_000,
+			windowsHide: true,
+			windowsVerbatimArguments: plan.windowsVerbatimArguments,
+		});
+		const text = `${probe.stdout ?? ''}\n${probe.stderr ?? ''}`.trim();
+		const firstLine = text.split(/\r?\n/).find((line) => line.trim() !== '')?.trim();
+		if (probe.status !== 0 || !firstLine) return { ...info, version: firstLine, status: 'version-check-failed' };
+		return { ...info, version: firstLine, status: 'ready' };
+	} catch (error) {
+		return {
+			...base,
+			command: invocation?.command ?? applyEnvOverrides(adapter, env).command,
+			resolved: invocation?.resolved,
+			version: undefined,
+			status: 'version-check-failed',
+			detail: error instanceof Error ? error.message : String(error),
+		};
+	}
 }
 
 export function formatReport(r: DoctorReport): string {
