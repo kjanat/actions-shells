@@ -1,3 +1,5 @@
+import { resolveCommand } from '#run';
+import { crossEngineTool } from '#runtimes/cross';
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -121,12 +123,13 @@ std::process::exit(42);
 		expectClean(result.stderr);
 	});
 
-	function namedContainers(): string[] {
-		const engine = env.CROSS_CONTAINER_ENGINE ?? (spawnSync('docker', ['info']).status === 0 ? 'docker' : 'podman');
+	function namedContainers(engine: string): string[] {
 		const result = spawnSync(engine, ['ps', '-a', '--filter', 'name=actions-shell-cross-', '--format', '{{.Names}}'], {
+			cwd: workspace,
 			env,
 			encoding: 'utf8',
 			timeout: 10_000,
+			killSignal: 'SIGKILL',
 		});
 		expect(result.status, result.stderr).toBe(0);
 		return result.stdout.split(/\r?\n/).filter(Boolean).sort();
@@ -141,7 +144,11 @@ std::process::exit(42);
     std::fs::write("after-cancel", "still running").unwrap();
 }`,
 		);
-		const baseline = namedContainers();
+		const tool = crossEngineTool(env);
+		const { command, resolved: engine } = resolveCommand(tool, env);
+		if (!engine) throw new Error(`Cross container engine ${command} was not found`);
+		env.ACTIONS_SHELL_CROSS_CONTAINER_ENGINE_COMMAND = engine;
+		const baseline = namedContainers(engine);
 		let running: string[] = [];
 		let discoveryError: unknown;
 		const child = spawn(process.execPath, [cli, 'cross', '--target', target, script], {
@@ -157,7 +164,7 @@ std::process::exit(42);
 			if (!stopped && stdout.includes('ready-to-stop')) {
 				stopped = true;
 				try {
-					running = namedContainers().filter((name) => !baseline.includes(name));
+					running = namedContainers(engine).filter((name) => !baseline.includes(name));
 				} catch (error) {
 					discoveryError = error;
 				} finally {
@@ -176,7 +183,7 @@ std::process::exit(42);
 		expect(status, stderr).toBe(143);
 		expect(discoveryError).toBeUndefined();
 		expect(running).toHaveLength(1);
-		expect(namedContainers()).toEqual(baseline);
+		expect(namedContainers(engine)).toEqual(baseline);
 		await new Promise((resolve) => setTimeout(resolve, 3500));
 		expect(existsSync(path.join(workspace, 'after-cancel'))).toBe(false);
 		expectClean(stderr);

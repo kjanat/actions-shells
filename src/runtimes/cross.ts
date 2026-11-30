@@ -10,7 +10,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const githubFiles = ['GITHUB_OUTPUT', 'GITHUB_ENV', 'GITHUB_PATH', 'GITHUB_STEP_SUMMARY', 'GITHUB_STATE'];
 
-function engineTool(env: NodeJS.ProcessEnv): RuntimeTool {
+export function crossEngineTool(env: NodeJS.ProcessEnv): RuntimeTool {
 	return {
 		name: 'cross-container-engine',
 		title: 'Cross container engine',
@@ -25,7 +25,7 @@ function requirements(env: NodeJS.ProcessEnv): RuntimeTool[] {
 	return [
 		rustScript,
 		{ name: 'rustup', title: 'Rustup', command: 'rustup', install: 'dtolnay/rust-toolchain' },
-		engineTool(env),
+		crossEngineTool(env),
 	];
 }
 
@@ -35,7 +35,7 @@ function validateConfig(_: readonly string[], env: NodeJS.ProcessEnv): void {
 			throw new Error(`actions-shell: cross requires a local container engine on the host (${key} is enabled).`);
 		}
 	}
-	if (applyEnvOverrides(engineTool(env), env).extraArgs.length) {
+	if (applyEnvOverrides(crossEngineTool(env), env).extraArgs.length) {
 		throw new Error('actions-shell: Cross accepts a container engine executable only. Use engine configuration or a wrapper instead of ACTIONS_SHELL_CROSS_CONTAINER_ENGINE_ARGS.');
 	}
 }
@@ -172,7 +172,7 @@ function prepare(script: string, args: readonly string[], context: PreparationCo
 	validateConfig([], context.env);
 	validateArgs(args);
 	const helper = context.resolve(rustScript);
-	const engine = context.resolve(engineTool(context.env));
+	const engine = context.resolve(crossEngineTool(context.env));
 	const container = `actions-shell-cross-${randomUUID()}`;
 	const env = containerEnv({ ...context.env, CROSS_CONTAINER_ENGINE: engine.executable }, container);
 	const dir = mkdtempSync(path.join(os.tmpdir(), 'actions-shell-cross-'));
