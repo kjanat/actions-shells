@@ -38,7 +38,9 @@ export function visualStudioArgs(args: readonly string[], arch: string = process
 		const value = values.length ? values.join('=') : args[++i];
 		const parsed = parseArch(value);
 		if (!parsed || (flag === '--host-arch' && parsed === 'arm')) {
-			throw new Error(`actions-shell: ${flag} expects ${flag === '--arch' ? 'x86, x64, arm, or arm64' : 'x86, x64, or arm64'}.`);
+			throw new Error(
+				`actions-shell: ${flag} expects ${flag === '--arch' ? 'x86, x64, arm, or arm64' : 'x86, x64, or arm64'}.`,
+			);
 		}
 		if (flag === '--host-arch' && parsed !== 'arm') host = parsed;
 		else target = parsed;
@@ -62,7 +64,14 @@ function visualStudioEnvironment(args: readonly string[], env: NodeJS.ProcessEnv
 	};
 	const components = [...new Set([component(target), ...(host === 'arm64' ? [component(host)] : [])])];
 	const discovery = spawnSync(vswhere, [
-		'-latest', '-products', '*', '-requires', ...components, '-utf8', '-property', 'installationPath',
+		'-latest',
+		'-products',
+		'*',
+		'-requires',
+		...components,
+		'-utf8',
+		'-property',
+		'installationPath',
 	], { encoding: 'utf8', env, timeout: 10_000, windowsHide: true });
 	if (discovery.status !== 0) {
 		throw new Error(`actions-shell: vswhere failed: ${discovery.error?.message ?? discovery.stderr.trim()}`);
@@ -70,12 +79,15 @@ function visualStudioEnvironment(args: readonly string[], env: NodeJS.ProcessEnv
 	const root = discovery.stdout.trim();
 	const devCmd = path.join(root, 'Common7', 'Tools', 'VsDevCmd.bat');
 	if (!root || !which(devCmd, env)) {
-		throw new Error(`actions-shell: no Visual Studio installation with MSVC tools for ${host} → ${target} was found. Install ${install} and the target's MSVC component.`);
+		throw new Error(
+			`actions-shell: no Visual Studio installation with MSVC tools for ${host} → ${target} was found. Install ${install} and the target's MSVC component.`,
+		);
 	}
 
 	// Expand the paths in cmd once, inside quotes, with delayed expansion disabled.
 	// A separate process captures the complete environment, including Unicode and multiline values.
-	const line = `""%ACTIONS_SHELL_VSDEV_CMD%" -no_logo -host_arch=${host} -arch=${target} 1>&2 && "%ACTIONS_SHELL_VS_NODE%" -p "JSON.stringify(process.env)""`;
+	const line =
+		`""%ACTIONS_SHELL_VSDEV_CMD%" -no_logo -host_arch=${host} -arch=${target} 1>&2 && "%ACTIONS_SHELL_VS_NODE%" -p "JSON.stringify(process.env)""`;
 	const initialized = spawnSync(env.ComSpec ?? 'cmd.exe', [...cmdFlags, line], {
 		env: { ...env, ACTIONS_SHELL_VSDEV_CMD: devCmd, ACTIONS_SHELL_VS_NODE: process.execPath },
 		encoding: 'utf8',
@@ -85,7 +97,11 @@ function visualStudioEnvironment(args: readonly string[], env: NodeJS.ProcessEnv
 	});
 	if (initialized.status !== 0) {
 		const detail = initialized.error?.message ?? initialized.stderr.trim();
-		throw new Error(`actions-shell: VsDevCmd.bat failed for ${host} → ${target} (exit ${initialized.status ?? 'unknown'}).${detail ? `\n${detail}` : ''}`);
+		throw new Error(
+			`actions-shell: VsDevCmd.bat failed for ${host} → ${target} (exit ${initialized.status ?? 'unknown'}).${
+				detail ? `\n${detail}` : ''
+			}`,
+		);
 	}
 	if (env.ACTIONS_SHELL_DEBUG === '1' || env.ACTIONS_SHELL_DEBUG === 'true') {
 		process.stderr.write(initialized.stderr);
@@ -110,8 +126,10 @@ function prepare(script: string, args: readonly string[], env: NodeJS.ProcessEnv
 		const temp = [configured, env.RUNNER_TEMP]
 			.filter((dir): dir is string => Boolean(dir))
 			.map((dir) => path.normalize(dir))
-			.find((dir) => path.parse(dir).root.toLowerCase() === drive
-				&& statSync(dir, { throwIfNoEntry: false })?.isDirectory());
+			.find((dir) =>
+				path.parse(dir).root.toLowerCase() === drive
+				&& statSync(dir, { throwIfNoEntry: false })?.isDirectory()
+			);
 		const tempDir = temp ?? mkdtempSync(path.join(workspace, '.actions-shell-temp-'));
 		if (!temp) created = tempDir;
 		// Windows environment names are case-insensitive, but Node's plain env object is not.
@@ -152,7 +170,8 @@ export const vsPwsh: RuntimeAdapter = {
 	args: (script) => pwsh.args(script, []),
 	prepare: (script, args, { env }) => prepare(script, args, env),
 	install: `${install}, and ${pwsh.install}`,
-	notes: 'Initializes MSVC via VsDevCmd.bat. Use --arch and --host-arch to select the toolchain. Unhandled native failures stop the step.',
+	notes:
+		'Initializes MSVC via VsDevCmd.bat. Use --arch and --host-arch to select the toolchain. Unhandled native failures stop the step.',
 };
 
 export const vsCmd: RuntimeAdapter = {
@@ -170,5 +189,6 @@ export const vsCmd: RuntimeAdapter = {
 		return preparation;
 	},
 	install,
-	notes: 'Initializes MSVC via VsDevCmd.bat. Use --arch and --host-arch to select the toolchain. Uses normal batch error handling.',
+	notes:
+		'Initializes MSVC via VsDevCmd.bat. Use --arch and --host-arch to select the toolchain. Uses normal batch error handling.',
 };

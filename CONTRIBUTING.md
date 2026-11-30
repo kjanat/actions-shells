@@ -9,7 +9,7 @@
 
 ```sh
 pnpm install
-pnpm check          # lint + typecheck + build + tests
+pnpm check # lint + typecheck + build + tests
 pnpm build && node cli.mjs doctor
 ```
 

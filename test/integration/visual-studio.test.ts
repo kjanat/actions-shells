@@ -56,17 +56,21 @@ describe.skipIf(process.platform !== 'win32' || process.env.ACTIONS_SHELL_TEST_V
 		});
 
 		it('gives native tools a workspace temporary directory and stops on native failures', () => {
-			const result = run('msvc', [
-				'if ((Get-Location).Path -cne $env:GITHUB_WORKSPACE) { throw "wrong working directory" }',
-				'if ($env:TEMP -cne $env:TMPDIR -or $env:TMP -cne $env:TMPDIR) { throw "different temp directories" }',
-				'if (-not (Test-Path -LiteralPath $env:TMPDIR -PathType Container)) { throw "missing TMPDIR" }',
-				'if ($env:TMPDIR -notlike "$env:GITHUB_WORKSPACE\\.actions-shell-temp-*") { throw "wrong TMPDIR" }',
-				'if ($env:ASHELL_PROBE -cne "a=b`nsecond line") { throw "missing environment value" }',
-				'if ($env:VSCMD_ARG_TGT_ARCH -ne "x86") { throw "wrong MSVC target" }',
-				'Get-Command cl.exe, link.exe | Out-Null',
-				'cmd.exe /d /c exit 37',
-				'Write-Output "unreachable"',
-			].join('\n'), { ACTIONS_SHELL_VS_PWSH_ARGS: '--arch x86', ASHELL_PROBE: 'a=b\nsecond line' });
+			const result = run(
+				'msvc',
+				[
+					'if ((Get-Location).Path -cne $env:GITHUB_WORKSPACE) { throw "wrong working directory" }',
+					'if ($env:TEMP -cne $env:TMPDIR -or $env:TMP -cne $env:TMPDIR) { throw "different temp directories" }',
+					'if (-not (Test-Path -LiteralPath $env:TMPDIR -PathType Container)) { throw "missing TMPDIR" }',
+					'if ($env:TMPDIR -notlike "$env:GITHUB_WORKSPACE\\.actions-shell-temp-*") { throw "wrong TMPDIR" }',
+					'if ($env:ASHELL_PROBE -cne "a=b`nsecond line") { throw "missing environment value" }',
+					'if ($env:VSCMD_ARG_TGT_ARCH -ne "x86") { throw "wrong MSVC target" }',
+					'Get-Command cl.exe, link.exe | Out-Null',
+					'cmd.exe /d /c exit 37',
+					'Write-Output "unreachable"',
+				].join('\n'),
+				{ ACTIONS_SHELL_VS_PWSH_ARGS: '--arch x86', ASHELL_PROBE: 'a=b\nsecond line' },
+			);
 			expect(result.status, result.stderr).toBe(37);
 			expect(result.stdout).not.toContain('unreachable');
 			expect(readdirSync(workspace)).toEqual(['step']);
@@ -76,12 +80,16 @@ describe.skipIf(process.platform !== 'win32' || process.env.ACTIONS_SHELL_TEST_V
 			const temp = path.join(workspace, 'user temp');
 			mkdirSync(temp);
 			const msys = `/${temp.replace(/^([a-z]):/i, '$1').replaceAll('\\', '/')}`;
-			const result = run('vs-cmd', [
-				'@echo off',
-				'if /i not "%TMPDIR%"=="%EXPECTED_TEMP%" exit /b 101',
-				'where.exe cl.exe >nul || exit /b 102',
-				'exit /b 23',
-			].join('\r\n'), { TMPDIR: msys, EXPECTED_TEMP: temp });
+			const result = run(
+				'vs-cmd',
+				[
+					'@echo off',
+					'if /i not "%TMPDIR%"=="%EXPECTED_TEMP%" exit /b 101',
+					'where.exe cl.exe >nul || exit /b 102',
+					'exit /b 23',
+				].join('\r\n'),
+				{ TMPDIR: msys, EXPECTED_TEMP: temp },
+			);
 			expect(result.status, result.stderr).toBe(23);
 			expect(readdirSync(workspace)).toEqual(['step', 'user temp']);
 		});

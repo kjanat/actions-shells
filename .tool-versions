@@ -1,0 +1,8 @@
+cargo:rust-script 0.36
+deno              2
+java              21
+kotlin            2.4
+lua               5.4
+nodejs            24
+pnpm              12.25.1
+uv                0.13

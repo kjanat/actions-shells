@@ -17,7 +17,7 @@ jobs:
       - parallel: &PnpmRunner
           - uses: &Pnpm pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
             with: { cache: true, install: false }
-          - uses: kjanat/runner@26ceb1f678c11e79d1846b7aa5f8d61af7ecdf65 # master
+          - uses: kjanat/runner@97ed0af3ba6d6ac79cd2cb0782b6d762f15b8361 # v0
       - run: runner i -pf lint typecheck build test:unit release:assemble
       - uses: *Pnpm
         with: { runtime: node@24, install: false }
@@ -35,8 +35,8 @@ jobs:
       - run: runner i -f build
 
       # runtimes (this action does not install any of these on purpose)
-      - uses: &RustStable dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
-      - uses: dtolnay/rust-toolchain@2c76c034f9e32a5d6e2c104dc4df23a22476db04 # nightly
+      - uses: &RustStable dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - uses: dtolnay/rust-toolchain@6a52aad76a94a5fbc50d567bb5be24419801c1fb # nightly
       - run: rustup default stable
         shell: bash
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -47,18 +47,25 @@ jobs:
             ~/Library/Caches/rust-script
             ~\AppData\Local\rust-script
           key: "rust-script-${{ runner.os }}-${{ hashFiles('.github/workflows/ci.yml') }}"
-      - uses: &TaikiE taiki-e/install-action@4a76afe23f9e08d2d9550fb56e556444e8611d21 # v2.90.4
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        with:
+          install_args: >-
+            uv java kotlin rust-script deno
+            ${{ case(runner.os != 'Windows', 'lua', '') }}
+      - if: false # ignore[if-cond]
+        uses: &TaikiE taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with: &RustScript { tool: rust-script }
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with: { go-version: stable, cache: false }
-      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
+      - if: false # ignore[if-cond]
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
         with: { deno-version: v2.x }
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with: { dotnet-version: 10.0.x }
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.11" }
-      - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1
+      - uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1
         with: { ruby-version: "3.4" }
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with: { php-version: "8.4" }
@@ -66,14 +73,6 @@ jobs:
         with: { version: "1" }
       - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
         with: { use-public-rspm: true }
-      - uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5
-        with:
-          mise_toml: |
-            [tools]
-            uv = "0.13.7"
-            java = "21"
-            kotlin = "2.4.21"
-            ${{ runner.os != 'Windows' && 'lua = "5.4"' || '' }}
       - uses: shogo82148/actions-setup-perl@eebc5c886de14ebbfcd2493d49a12007d2c30477 # v1.44.5
         with: { perl-version: "5" }
 
@@ -337,4 +336,4 @@ jobs:
         env:
           ACTUAL_ARCH: ${{ steps.cross-arm64.outputs.arch || steps.cross-musl.outputs.arch }}
           EXPECTED_ARCH: ${{ matrix.arch }}
-        run: test "$ACTUAL_ARCH" = "$EXPECTED_ARCH"
+        run: test "${ACTUAL_ARCH}" = "${EXPECTED_ARCH}"

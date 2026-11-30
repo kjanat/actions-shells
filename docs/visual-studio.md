@@ -27,8 +27,7 @@ Use `|| exit /b` after a command if its failure should stop a multi-command batc
 
 ## Architecture
 
-By default the compiler host matches the architecture of Node running the
-action, and the target matches the host. Place flags before `{0}`.
+By default the compiler host matches the architecture of Node running the action, and the target matches the host. Place flags before `{0}`.
 
 | Argument      | Values                       |
 | ------------- | ---------------------------- |
