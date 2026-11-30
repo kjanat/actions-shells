@@ -2,5 +2,9 @@
 ---
 allowBuilds:
   "@kprint/kprint": true
-  dprint: true
   esbuild: true
+minimumReleaseAgeExclude:
+  - ansispeck
+  - pnpm
+  - "@kjanat/fmt"
+  - "@kjanat/kprint"
