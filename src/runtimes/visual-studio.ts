@@ -2,7 +2,8 @@ import { pwsh } from '#runtimes/pwsh';
 import type { RuntimeAdapter, RuntimePreparation } from '#types';
 import { which } from '#which';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, statSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { closeSync, mkdtempSync, openSync, rmSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 
 type Host = 'x86' | 'x64' | 'arm64';
@@ -107,49 +108,74 @@ function visualStudioEnvironment(args: readonly string[], env: NodeJS.ProcessEnv
 		process.stderr.write(initialized.stderr);
 	}
 
-	const result: NodeJS.ProcessEnv = JSON.parse(initialized.stdout);
+	const result = parseDeveloperEnvironment(initialized.stdout);
 	delete result.ACTIONS_SHELL_VSDEV_CMD;
 	delete result.ACTIONS_SHELL_VS_NODE;
-	if (!result.VCToolsInstallDir || !which('cl.exe', result) || !which('link.exe', result)) {
+	if (parseArch(result.VSCMD_ARG_HOST_ARCH) !== host || parseArch(result.VSCMD_ARG_TGT_ARCH) !== target
+		|| !result.VCToolsInstallDir || !which('cl.exe', result) || !which('link.exe', result))
+	{
 		throw new Error(`actions-shell: VsDevCmd.bat did not initialize MSVC for ${host} → ${target}.`);
 	}
 	return result;
 }
 
+export function parseDeveloperEnvironment(output: string): NodeJS.ProcessEnv {
+	try {
+		const env: unknown = JSON.parse(output);
+		if (env && typeof env === 'object' && !Array.isArray(env) && Object.values(env).every(value => typeof value === 'string')) {
+			return env as NodeJS.ProcessEnv;
+		}
+	} catch {
+		// Captured output can include secrets; keep it out of the diagnostic.
+	}
+	throw new Error('actions-shell: VsDevCmd.bat returned an invalid environment.');
+}
+
+function writableTempCandidate(candidate: string): boolean {
+	const probe = path.join(candidate, `.actions-shell-probe-${randomUUID()}`);
+	try {
+		const fd = openSync(probe, 'wx');
+		try {
+			closeSync(fd);
+		} finally {
+			unlinkSync(probe);
+		}
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+export function chooseWorkspaceTemp(env: NodeJS.ProcessEnv): { path: string; owned: boolean } | undefined {
+	const workspace = env.GITHUB_WORKSPACE;
+	if (!workspace || !path.isAbsolute(workspace)) return;
+	const drive = path.parse(path.normalize(workspace)).root.toLowerCase();
+	const configured = env.TMPDIR?.replace(/^\/([a-z])(?:\/|$)/i, '$1:/');
+	const candidate = [configured, env.RUNNER_TEMP]
+		.filter((dir): dir is string => Boolean(dir))
+		.map((dir) => path.normalize(dir))
+		.find((dir) => path.parse(dir).root.toLowerCase() === drive && writableTempCandidate(dir));
+	return candidate
+		? { path: candidate, owned: false }
+		: { path: mkdtempSync(path.join(workspace, '.actions-shell-temp-')), owned: true };
+}
+
 function prepare(script: string, args: readonly string[], env: NodeJS.ProcessEnv): RuntimePreparation {
 	const initialized = visualStudioEnvironment(args, env);
-	const workspace = env.GITHUB_WORKSPACE;
-	const drive = workspace && path.parse(path.normalize(workspace)).root.toLowerCase();
-	let created: string | undefined;
-	if (workspace && drive) {
-		const configured = env.TMPDIR?.replace(/^\/([a-z])(?:\/|$)/i, '$1:/');
-		const temp = [configured, env.RUNNER_TEMP]
-			.filter((dir): dir is string => Boolean(dir))
-			.map((dir) => path.normalize(dir))
-			.find((dir) =>
-				path.parse(dir).root.toLowerCase() === drive
-				&& statSync(dir, { throwIfNoEntry: false })?.isDirectory()
-			);
-		const tempDir = temp ?? mkdtempSync(path.join(workspace, '.actions-shell-temp-'));
-		if (!temp) created = tempDir;
+	const temp = chooseWorkspaceTemp(env);
+	if (temp) {
 		// Windows environment names are case-insensitive, but Node's plain env object is not.
 		for (const key of Object.keys(initialized)) {
 			if (/^(temp|tmp|tmpdir)$/i.test(key)) delete initialized[key];
 		}
-		Object.assign(initialized, { TEMP: tempDir, TMP: tempDir, TMPDIR: tempDir });
+		Object.assign(initialized, { TEMP: temp.path, TMP: temp.path, TMPDIR: temp.path });
 	}
 	return {
 		path: script,
 		env: initialized,
 		stages: [],
 		cleanup() {
-			if (created) {
-				try {
-					rmSync(created, { recursive: true, force: true });
-				} catch {
-					// Best effort, as with the prepared script.
-				}
-			}
+			if (temp?.owned) rmSync(temp.path, { recursive: true, force: true });
 		},
 	};
 }

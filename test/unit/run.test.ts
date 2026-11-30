@@ -1,9 +1,9 @@
 import { resolveRuntime } from '#registry';
 import { buildInvocation, resolveCommand, runScript, RuntimeNotFoundError } from '#run';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const get = (n: string) => {
 	const a = resolveRuntime(n);
@@ -79,4 +79,31 @@ describe('runScript', () => {
 			rmSync(dir, { recursive: true, force: true });
 		}
 	});
+});
+
+it('preserves the execution status and attempts both cleanup paths after teardown failures', async () => {
+	const dir = mkdtempSync(path.join(os.tmpdir(), 'actions-shell-cleanup-'));
+	const stderr = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+	try {
+		const script = path.join(dir, 'step');
+		writeFileSync(script, 'process.exit(42)');
+		const adapter = {
+			...get('node'),
+			input: { kind: 'file', extension: '.js' } as const,
+			prepare: (p: string) => ({
+				path: p,
+				stages: [],
+				env: process.env,
+				teardown: async () => { throw new Error('teardown failed'); },
+				cleanup: () => { throw new Error('package cleanup failed'); },
+			}),
+		};
+		expect(await runScript({ adapter, scriptPath: script, userArgs: [] })).toBe(42);
+		expect(existsSync(`${script}.js`)).toBe(false);
+		expect(stderr).toHaveBeenCalledWith(expect.stringContaining('teardown failed'));
+		expect(stderr).toHaveBeenCalledWith(expect.stringContaining('package cleanup failed'));
+	} finally {
+		stderr.mockRestore();
+		rmSync(dir, { recursive: true, force: true });
+	}
 });

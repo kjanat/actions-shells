@@ -5,7 +5,7 @@ import { cross } from '#runtimes/cross';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 let dir: string;
 let script: string;
@@ -21,6 +21,11 @@ beforeEach(() => {
 		import fs from 'node:fs';
 		const dir = process.argv[process.argv.indexOf('--pkg-path') + 1];
 		fs.writeFileSync(process.env.TEST_PACKAGE_PATH, dir);
+		if (process.env.TEST_CANCEL_AT === 'preparation') {
+			process.on('SIGTERM', () => {});
+			fs.writeFileSync(process.env.TEST_READY, String(process.pid));
+			await new Promise(resolve => setTimeout(resolve, 60_000));
+		}
 		fs.writeFileSync(dir + '/Cargo.toml', '[package]');
 		process.exit(Number(process.env.TEST_PREPARE_EXIT ?? 0));
 	`,
@@ -33,9 +38,43 @@ beforeEach(() => {
 		const manifest = process.argv.at(-1);
 		if (!fs.existsSync(manifest)) throw new Error('package was not prepared');
 		fs.writeFileSync(process.env.TEST_EXECUTED, 'yes');
+		if (process.env.TEST_CANCEL_AT) {
+			process.on('SIGTERM', () => {});
+			fs.writeFileSync(process.env.TEST_READY, String(process.pid));
+			await new Promise(resolve => setTimeout(resolve, 60_000));
+		}
 		process.exit(42);
 	`,
 	);
+	const engine = path.join(dir, 'engine.mjs');
+	writeFileSync(engine, `#!${process.execPath}
+import fs from 'node:fs';
+const [op, ...args] = process.argv.slice(2);
+fs.appendFileSync(process.env.TEST_ENGINE_LOG, JSON.stringify([op, ...args]) + '\\n');
+if (process.env.TEST_ENGINE_STALL === '1') {
+	process.on('SIGTERM', () => {});
+	fs.writeFileSync(process.env.TEST_READY, String(process.pid));
+	await new Promise(resolve => setTimeout(resolve, 60_000));
+}
+const marker = process.env.TEST_CONTAINER;
+if (op === 'info') {
+	console.log('fake engine ready');
+} else if (op === 'ps') {
+	const name = args.find(arg => arg.startsWith('name=')).slice(5);
+	if (fs.existsSync(marker)) console.log(name);
+	else if (process.env.TEST_CANCEL_AT === 'startup' && !fs.existsSync(marker + '.created')) {
+		fs.writeFileSync(marker + '.created', '');
+		fs.writeFileSync(marker, '');
+	}
+} else if (op === 'rm') {
+	if (!fs.existsSync(marker + '.retried') && process.env.TEST_CANCEL_AT) {
+		fs.writeFileSync(marker + '.retried', '');
+		process.exit(1);
+	}
+	fs.rmSync(marker, { force: true });
+}
+`, { mode: 0o755 });
+
 	env = {
 		...process.env,
 		ACTIONS_SHELL_CROSS_COMMAND: process.execPath,
@@ -43,9 +82,12 @@ beforeEach(() => {
 		ACTIONS_SHELL_RUST_SCRIPT_COMMAND: process.execPath,
 		ACTIONS_SHELL_RUST_SCRIPT_ARGS: `"${helper}"`,
 		ACTIONS_SHELL_RUSTUP_COMMAND: process.execPath,
-		ACTIONS_SHELL_CROSS_CONTAINER_ENGINE_COMMAND: process.execPath,
+		ACTIONS_SHELL_CROSS_CONTAINER_ENGINE_COMMAND: engine,
 		TEST_PACKAGE_PATH: path.join(dir, 'package-path'),
 		TEST_EXECUTED: path.join(dir, 'executed'),
+		TEST_READY: path.join(dir, 'ready'),
+		TEST_CONTAINER: path.join(dir, 'container'),
+		TEST_ENGINE_LOG: path.join(dir, 'engine-log'),
 	};
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
@@ -152,6 +194,71 @@ describe.skipIf(process.platform !== 'linux')('cross preparation', () => {
 			inv.preparation?.cleanup();
 		}
 	});
+
+	it.each([
+		['CROSS_REMOTE', 'true', 'requires a local'],
+		['CROSS_CONTAINER_IN_CONTAINER', '1', 'requires a local'],
+		['ACTIONS_SHELL_CROSS_CONTAINER_ENGINE_ARGS', '--context alternate', 'engine executable only'],
+	])('rejects %s consistently before using the engine', (key, value, detail) => {
+		const invalid = { ...env, [key]: value };
+		const report = doctor(cross, { ...invalid, ACTIONS_SHELL_CROSS_ARGS: '' });
+		expect(report.status).toBe('prerequisite-check-failed');
+		expect(report.detail).toContain(detail);
+		expect(() => buildInvocation({ adapter: cross, scriptPath: script, userArgs: ['--target=x'], env: invalid }))
+			.toThrow(detail);
+		expect(existsSync(env.TEST_ENGINE_LOG as string)).toBe(false);
+	});
+
+	it('checks and reconciles a container through the same configured engine', async () => {
+		const report = doctor(cross, {
+			...env,
+			ACTIONS_SHELL_CROSS_ARGS: '',
+			ACTIONS_SHELL_RUST_SCRIPT_ARGS: '',
+		});
+		expect(report.status).toBe('ready');
+		writeFileSync(env.TEST_CONTAINER as string, '');
+		expect(await runScript({ adapter: cross, scriptPath: script, userArgs: ['--target=x'], env })).toBe(42);
+		expect(existsSync(env.TEST_CONTAINER as string)).toBe(false);
+		const log = readFileSync(env.TEST_ENGINE_LOG as string, 'utf8');
+		expect(log).toContain('["info"]');
+		expect(log).toContain('["rm","--force","actions-shell-cross-');
+	});
+
+	it('returns the execution result when an unresponsive engine exhausts the cleanup deadline', async () => {
+		env.TEST_ENGINE_STALL = '1';
+		const stderr = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+		try {
+			const start = performance.now();
+			expect(await runScript({ adapter: cross, scriptPath: script, userArgs: ['--target=x'], env })).toBe(42);
+			expect(performance.now() - start).toBeLessThan(8000);
+			expect(stderr).toHaveBeenCalledWith(expect.stringContaining('exceeded the cleanup deadline'));
+			const pid = Number(readFileSync(env.TEST_READY as string, 'utf8'));
+			await vi.waitFor(() => expect(() => process.kill(pid, 0)).toThrow('ESRCH'));
+			expect(existsSync(readFileSync(env.TEST_PACKAGE_PATH as string, 'utf8'))).toBe(false);
+		} finally {
+			stderr.mockRestore();
+		}
+	}, 10_000);
+
+	it.each(['preparation', 'startup', 'execution'])('bounds cancellation during %s and reconciles containers', async phase => {
+		env.TEST_CANCEL_AT = phase;
+		if (phase === 'execution') writeFileSync(env.TEST_CONTAINER as string, '');
+		const controller = new AbortController();
+		const execution = runScript({ adapter: cross, scriptPath: script, userArgs: ['--target=x'], env, signal: controller.signal });
+		try {
+			await vi.waitFor(() => expect(existsSync(env.TEST_READY as string)).toBe(true), { timeout: 5000 });
+			const pid = Number(readFileSync(env.TEST_READY as string, 'utf8'));
+			controller.abort();
+			expect(await execution).toBe(143);
+			expect(() => process.kill(pid, 0)).toThrow('ESRCH');
+			expect(existsSync(readFileSync(env.TEST_PACKAGE_PATH as string, 'utf8'))).toBe(false);
+			expect(existsSync(env.TEST_CONTAINER as string)).toBe(false);
+			expect(existsSync(`${env.TEST_CONTAINER}.retried`)).toBe(phase !== 'preparation');
+		} finally {
+			controller.abort();
+			await execution;
+		}
+	}, 15_000);
 
 	it('reports a missing package generator before allocating a package', () => {
 		expect(() => buildInvocation({

@@ -262,7 +262,9 @@ Nothing depends on `GITHUB_*` variables, which is also how the test-suite works.
 
 ## Windows
 
-Supported. The setup action writes both `actions-shell` (sh) and `actions-shell.cmd`, using the runner's own Node, and adds their directory to `PATH`. `actions-shells` works as well, so the repository name and the executable name are interchangeable. Paths with spaces are handled; nothing is passed through `cmd.exe` quoting. Swift and Lua are untested on Windows; the Cross adapter supports Linux hosts.
+Supported. The setup action writes both `actions-shell` (sh) and `actions-shell.cmd`, using the runner's own Node, and adds their directory to `PATH`. `actions-shells` works as well, so the repository name and the executable name are interchangeable. Paths with spaces are supported. Swift and Lua are untested on Windows; the Cross adapter supports Linux hosts.
+
+Arguments sent through a Windows batch launcher must fit on one line and cannot contain embedded double quotes. Pass structured input through environment variables or a file when a launcher needs that text.
 
 ### MSYS2
 

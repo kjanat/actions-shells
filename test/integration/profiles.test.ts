@@ -89,12 +89,42 @@ describe.skipIf(!available('bash'))('Bash profile', () => {
 	});
 });
 
-describe.skipIf(process.platform !== 'win32' || !available('msys2'))('MSYS2 profile', () => {
+describe.skipIf(
+	process.platform !== 'win32' || (process.env.ACTIONS_SHELL_TEST_MSYS2 !== '1' && !available('msys2')),
+)('MSYS2 profile', () => {
 	it('keeps the selected environment and preserves exit status with a spaced script path', () => {
 		const result = run('msys2', 'test -n "$MSYSTEM"\nprintf "%s" "$MSYSTEM"\nexit 23');
 		expect(result.stdout).not.toBe('');
 		if (process.env.MSYSTEM) expect(result.stdout).toBe(process.env.MSYSTEM);
 		expect(result.status, result.stderr).toBe(23);
+	});
+
+	it('uses the invocation environment and preserves a literal script path', () => {
+		const script = 'report&(draft)%tag%!';
+		writeFileSync(path.join(dir, script), `printf "%s\\n" "$MSYSTEM" "\${PATH%%:*}"\n`);
+		const result = spawnSync(process.execPath, [cli, 'msys2', script], {
+			cwd: dir,
+			env: { ...process.env, MSYSTEM: 'CLANG64', tag: 'different' },
+			encoding: 'utf8',
+			timeout: 60_000,
+		});
+		expect(result.error).toBeUndefined();
+		expect(result.status, result.stderr).toBe(0);
+		expect(result.stdout.trim().split(/\r?\n/)).toEqual(['CLANG64', '/clang64/bin']);
+	});
+
+	it('preserves literal arguments forwarded through the helper', () => {
+		const value = 'R&D (estimates) %tag%! ^';
+		const script = path.join(dir, 'script');
+		writeFileSync(script, '');
+		const result = spawnSync(process.execPath, [cli, 'msys2', '-c', 'IFS=; printf %s $1', 'test', value, script], {
+			env: { ...process.env, tag: 'different' },
+			encoding: 'utf8',
+			timeout: 60_000,
+		});
+		expect(result.error).toBeUndefined();
+		expect(result.status, result.stderr).toBe(0);
+		expect(result.stdout).toBe(value);
 	});
 
 	it('checks readiness through the MSYS2 login shell', () => {

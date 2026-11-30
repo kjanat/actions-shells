@@ -1,7 +1,9 @@
+import { runScript } from '#run';
+import { vsPwsh } from '#runtimes/visual-studio';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const cli = path.resolve(import.meta.dirname, '../../cli.mjs');
 
@@ -93,5 +95,56 @@ describe.skipIf(process.platform !== 'win32' || process.env.ACTIONS_SHELL_TEST_V
 			expect(result.status, result.stderr).toBe(23);
 			expect(readdirSync(workspace)).toEqual(['step', 'user temp']);
 		});
+		it('uses a writable runner temp directory when TMPDIR cannot be used', () => {
+			const runner = path.join(workspace, 'runner temp');
+			const file = path.join(workspace, 'not a directory');
+			mkdirSync(runner);
+			writeFileSync(file, '');
+			const result = run('vs-pwsh', 'Write-Output $env:TMPDIR', { TMPDIR: file, RUNNER_TEMP: runner });
+			expect(result.status, result.stderr).toBe(0);
+			expect(result.stdout.trim()).toBe(runner);
+			expect(readdirSync(runner)).toEqual([]);
+		});
+
+		it('stops the Windows process tree before removing its workspace temp directory', async () => {
+			const script = path.join(workspace, 'step');
+			const child = path.join(workspace, 'child.cjs');
+			const state = path.join(workspace, 'child.json');
+			writeFileSync(script, '& $env:TEST_NODE $env:TEST_CHILD');
+			writeFileSync(child, [
+				"require('node:fs').writeFileSync(process.env.TEST_STATE, JSON.stringify({ pid: process.pid, temp: process.env.TEMP }));",
+				'setInterval(() => {}, 1000);',
+			].join('\n'));
+			const controller = new AbortController();
+			const invocation = runScript({
+				adapter: vsPwsh,
+				scriptPath: script,
+				userArgs: [],
+				env: {
+					...process.env,
+					GITHUB_WORKSPACE: workspace,
+					RUNNER_TEMP: '',
+					TMPDIR: '',
+					TEST_NODE: process.execPath,
+					TEST_CHILD: child,
+					TEST_STATE: state,
+				},
+				signal: controller.signal,
+			});
+			try {
+				await vi.waitFor(() => expect(existsSync(state)).toBe(true), { timeout: 15_000 });
+				const { pid, temp } = JSON.parse(readFileSync(state, 'utf8')) as { pid: number; temp: string };
+				expect(path.dirname(temp)).toBe(workspace);
+				expect(existsSync(temp)).toBe(true);
+				controller.abort();
+				expect(await invocation).toBe(1);
+				expect(() => process.kill(pid, 0)).toThrow('ESRCH');
+				expect(existsSync(temp)).toBe(false);
+			} finally {
+				controller.abort();
+				await invocation;
+			}
+		});
+
 	},
 );

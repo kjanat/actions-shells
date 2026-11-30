@@ -76,10 +76,6 @@ jobs:
       - uses: shogo82148/actions-setup-perl@eebc5c886de14ebbfcd2493d49a12007d2c30477 # v1.44.5
         with: { perl-version: "5" }
 
-      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2
-        if: runner.os == 'Windows'
-        with: { msystem: UCRT64, location: "${{ runner.temp }}/actions-shells-msys2" }
-
       # integration tests spawn cli.mjs against every runtime found on PATH
       - { run: run -- vitest run test/integration, shell: bash }
 
@@ -93,13 +89,6 @@ jobs:
       - name: bash profile
         shell: actions-shell bash {0}
         run: printf 'Bash on %s\n' "${OSTYPE}"
-
-      - name: MSYS2 wrapper
-        if: runner.os == 'Windows'
-        shell: actions-shell msys2 {0}
-        run: |
-          test "$MSYSTEM" = UCRT64
-          command -v pacman
 
       - name: rust-script
         shell: actions-shell rust-script {0}
@@ -263,6 +252,38 @@ jobs:
           let status = Command::new("cargo").arg("--version").status().unwrap();
           std::process::exit(status.code().unwrap_or(1));
 
+  e2e-msys2:
+    name: MSYS2 job default and wrapper
+    needs: check
+    runs-on: windows-latest
+    defaults: { run: { shell: "msys2 {0}" } }
+    steps:
+      - uses: *Checkout
+      - parallel: *PnpmRunner
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2
+        with: { msystem: UCRT64, location: "${{ runner.temp }}/actions-shells-msys2" }
+
+      - { run: runner i -f build, shell: pwsh }
+      - uses: ./
+      - name: Verify default shell
+        run: |
+          test "$MSYSTEM" = UCRT64
+          test "${PATH%%:*}" = /ucrt64/bin
+          command -v pacman
+      - name: Verify Windows readiness check
+        shell: pwsh
+        run: actions-shell doctor msys2
+      - name: Run MSYS2 profile tests
+        shell: pwsh
+        run: pnpm exec vitest run test/integration/profiles.test.ts -t 'MSYS2 profile'
+        env: { ACTIONS_SHELL_TEST_MSYS2: "1" }
+      - name: Verify wrapper with an environment override
+        shell: actions-shell msys2 {0}
+        env: { MSYSTEM: CLANG64 }
+        run: |
+          test "$MSYSTEM" = CLANG64
+          test "${PATH%%:*}" = /clang64/bin
+
   e2e-visual-studio:
     name: Visual Studio developer shells
     needs: check
@@ -292,6 +313,34 @@ jobs:
           if /i not "%VSCMD_ARG_TGT_ARCH%"=="x86" exit /b 1
           cl.exe /nologo /Fex86-test.exe msvc-test.c || exit /b
           x86-test.exe
+
+      - name: Cross-compile for ARM64 from PowerShell
+        shell: actions-shell msvc --host-arch x64 --arch arm64 {0}
+        run: |
+          if ($env:VSCMD_ARG_TGT_ARCH -ne 'arm64') { throw "wrong MSVC target" }
+          "#if !defined(_M_ARM64)`n#error expected ARM64`n#endif" | Set-Content arm64-test.c
+          cl.exe /nologo /c arm64-test.c
+
+  e2e-visual-studio-arm64:
+    name: Visual Studio on ARM64
+    needs: check
+    runs-on: windows-11-arm
+    steps:
+      - uses: *Checkout
+      - uses: *Pnpm
+        with: { cache: true, install: false }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - uses: ./
+      - name: Compile and link with the ARM64-hosted toolchain
+        shell: actions-shell msvc --host-arch arm64 --arch arm64 {0}
+        run: |
+          if ($env:VSCMD_ARG_HOST_ARCH -ne 'arm64') { throw "wrong MSVC host" }
+          "#ifndef _M_ARM64`n#error expected ARM64`n#endif`nint main(void) { return 0; }" | Set-Content msvc-native-arm64.c
+          cl.exe /nologo msvc-native-arm64.c
+          & ./msvc-native-arm64.exe
+          $env:ACTIONS_SHELL_VS_PWSH_ARGS = '--host-arch arm64 --arch arm64'
+          actions-shell doctor msvc
 
   e2e-cross:
     name: cross (${{ matrix.target }})

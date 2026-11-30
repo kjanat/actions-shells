@@ -1,26 +1,101 @@
+import { applyEnvOverrides } from '#registry';
 import { rustScript } from '#runtimes/rust-script';
 import type { PreparationContext, RuntimeAdapter, RuntimePreparation, RuntimeTool } from '#types';
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { copyFileSync, existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 
 const githubFiles = ['GITHUB_OUTPUT', 'GITHUB_ENV', 'GITHUB_PATH', 'GITHUB_STEP_SUMMARY', 'GITHUB_STATE'];
+
+export function crossEngineTool(env: NodeJS.ProcessEnv): RuntimeTool {
+	return {
+		name: 'cross-container-engine',
+		title: 'Cross container engine',
+		command: env.CROSS_CONTAINER_ENGINE || 'docker',
+		fallbackCommands: env.CROSS_CONTAINER_ENGINE ? [] : ['podman'],
+		versionArgs: ['info'],
+		install: 'Docker or Podman with a running local container engine',
+	};
+}
 
 function requirements(env: NodeJS.ProcessEnv): RuntimeTool[] {
 	return [
 		rustScript,
 		{ name: 'rustup', title: 'Rustup', command: 'rustup', install: 'dtolnay/rust-toolchain' },
-		{
-			name: 'cross-container-engine',
-			title: 'Cross container engine',
-			command: env.CROSS_CONTAINER_ENGINE || 'docker',
-			fallbackCommands: env.CROSS_CONTAINER_ENGINE ? [] : ['podman'],
-			versionArgs: ['info'],
-			install: 'Docker or Podman with a running local container engine',
-		},
+		crossEngineTool(env),
 	];
+}
+
+function validateConfig(_: readonly string[], env: NodeJS.ProcessEnv): void {
+	for (const key of ['CROSS_REMOTE', 'CROSS_CONTAINER_IN_CONTAINER']) {
+		if (env[key] === '1' || env[key] === 'true') {
+			throw new Error(`actions-shell: cross requires a local container engine on the host (${key} is enabled).`);
+		}
+	}
+	if (applyEnvOverrides(crossEngineTool(env), env).extraArgs.length) {
+		throw new Error('actions-shell: Cross accepts a container engine executable only. Use engine configuration or a wrapper instead of ACTIONS_SHELL_CROSS_CONTAINER_ENGINE_ARGS.');
+	}
+}
+
+function runEngine(engine: string, args: string[], env: NodeJS.ProcessEnv, deadline: number): Promise<string> {
+	return new Promise((resolve, reject) => {
+		const child = spawn(engine, args, { env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+		let stdout = '';
+		let stderr = '';
+		child.stdout.setEncoding('utf8').on('data', (chunk: string) => { stdout = (stdout + chunk).slice(-65536); });
+		child.stderr.setEncoding('utf8').on('data', (chunk: string) => { stderr = (stderr + chunk).slice(-4096); });
+		const timer = setTimeout(() => {
+			try {
+				if (child.pid) process.kill(-child.pid, 'SIGKILL');
+			} catch (error) {
+				if ((error as NodeJS.ErrnoException).code !== 'ESRCH') {
+					reject(error);
+				}
+			} finally {
+				child.stdout.destroy();
+				child.stderr.destroy();
+				child.unref();
+			}
+			reject(new Error(`container engine ${args[0]} exceeded the cleanup deadline`));
+		}, Math.max(1, deadline - Date.now()));
+		child.once('error', (error) => {
+			clearTimeout(timer);
+			reject(error);
+		});
+		child.once('close', (code) => {
+			clearTimeout(timer);
+			if (code === 0) resolve(stdout);
+			else reject(new Error(`container engine ${args[0]} failed (${code ?? 'no exit status'}): ${stderr.trim()}`));
+		});
+	});
+}
+
+async function reconcileContainer(
+	engine: string,
+	container: string,
+	env: NodeJS.ProcessEnv,
+	interrupted: boolean,
+): Promise<void> {
+	const deadline = Date.now() + 4000;
+	const run = (args: string[]) => runEngine(engine, args, env, deadline);
+	let error: unknown;
+	for (let attempt = 0; attempt < 4 && Date.now() < deadline; attempt++) {
+		try {
+			const stdout = await run(['ps', '-a', '--filter', `name=${container}`, '--format', '{{.Names}}']);
+			const present = stdout.split(/\r?\n/).some((name) => name.trim() === container);
+			if (present) await run(['rm', '--force', container]);
+			if (!interrupted) return;
+			error = undefined;
+		} catch (cause) {
+			error = cause;
+		}
+		const retryDelay = [200, 500, 1300][attempt];
+		if (retryDelay !== undefined) await delay(Math.min(retryDelay, Math.max(0, deadline - Date.now())));
+	}
+	if (error) throw new Error(`container ${container}: ${error instanceof Error ? error.message : String(error)}`);
 }
 
 function splitCrossArgs(args: readonly string[]): { options: string[]; program: string[] } {
@@ -94,14 +169,10 @@ function containerEnv(env: NodeJS.ProcessEnv, name: string): NodeJS.ProcessEnv {
 }
 
 function prepare(script: string, args: readonly string[], context: PreparationContext): RuntimePreparation {
-	for (const key of ['CROSS_REMOTE', 'CROSS_CONTAINER_IN_CONTAINER']) {
-		if (context.env[key] === '1' || context.env[key] === 'true') {
-			throw new Error(`actions-shell: cross requires a local container engine on the host (${key} is enabled).`);
-		}
-	}
+	validateConfig([], context.env);
 	validateArgs(args);
 	const helper = context.resolve(rustScript);
-	const engine = context.resolve(requirements(context.env)[2] as RuntimeTool);
+	const engine = context.resolve(crossEngineTool(context.env));
 	const container = `actions-shell-cross-${randomUUID()}`;
 	const env = containerEnv({ ...context.env, CROSS_CONTAINER_ENGINE: engine.executable }, container);
 	const dir = mkdtempSync(path.join(os.tmpdir(), 'actions-shell-cross-'));
@@ -120,17 +191,15 @@ function prepare(script: string, args: readonly string[], context: PreparationCo
 				stdout: 'ignore',
 			}],
 			env,
-			onSignal: () => {
-				spawnSync(engine.executable, [...engine.extraArgs, 'rm', '--force', container], {
-					env,
-					stdio: 'ignore',
-					timeout: 10_000,
-				});
-			},
+			teardown: (interrupted) => reconcileContainer(engine.executable, container, env, interrupted),
 			cleanup,
 		};
 	} catch (error) {
-		cleanup();
+		try {
+			cleanup();
+		} catch (cleanupError) {
+			process.stderr.write(`actions-shell: could not remove Cross package ${dir}: ${String(cleanupError)}\n`);
+		}
 		throw error;
 	}
 }
@@ -144,6 +213,7 @@ export const cross: RuntimeAdapter = {
 	exampleArgs: ['--target', 'aarch64-unknown-linux-gnu'],
 	args: crossArgs,
 	requirements,
+	check: validateConfig,
 	prepare,
 	install: 'dtolnay/rust-toolchain + taiki-e/install-action (cross, rust-script) + Docker or Podman',
 	notes: 'Runs inline Rust on an explicit --target using Cross. Linux hosts with a local container engine. '

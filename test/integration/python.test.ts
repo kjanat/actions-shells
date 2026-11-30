@@ -12,13 +12,15 @@ const python = resolveRuntime('python');
 const invocation = python && resolveCommand(python);
 const executable = invocation?.resolved;
 function pythonVersion(command: string, extraArgs: readonly string[] = []): string | undefined {
-	const plan = planSpawn(command, [...extraArgs, '-c', 'import sys; print("%s.%s" % sys.version_info[:2])']);
+	const plan = planSpawn(command, [...extraArgs, '--version']);
 	const probe = spawnSync(plan.file, plan.args, {
+		env: plan.env,
 		encoding: 'utf8',
 		timeout: 10_000,
 		windowsVerbatimArguments: plan.windowsVerbatimArguments,
 	});
-	return probe.status === 0 ? probe.stdout?.trim() || undefined : undefined;
+	if (probe.status !== 0) return undefined;
+	return /^Python (\d+\.\d+)\./m.exec(`${probe.stdout ?? ''}\n${probe.stderr ?? ''}`)?.[1];
 }
 const version = executable && pythonVersion(executable, invocation?.extraArgs);
 let dir: string;

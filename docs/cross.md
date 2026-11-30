@@ -62,7 +62,7 @@ Other variables follow [Cross's environment passthrough rules](https://github.co
 passthrough = ["MY_TEST_SETTING"]
 ```
 
-An explicit `CROSS_CONFIG` takes precedence. The original configuration file is left unchanged. Cross interprets custom image, runner, and environment settings. `CROSS_CONTAINER_ENGINE` selects Docker or Podman. Additional `CROSS_CONTAINER_OPTS` are retained; the adapter owns the container name for cancellation and adds its required mounts.
+An explicit `CROSS_CONFIG` takes precedence. The original configuration file is left unchanged. Cross interprets custom image, runner, and environment settings. `CROSS_CONTAINER_ENGINE` selects Docker or Podman. Use the engine's own configuration or an executable wrapper to select a context or endpoint. Cross accepts a single executable, so `ACTIONS_SHELL_CROSS_CONTAINER_ENGINE_ARGS` is rejected during readiness checks and execution. Additional `CROSS_CONTAINER_OPTS` are retained; the adapter owns the container name for cancellation and adds its required mounts.
 
 ## Execution and cleanup
 
@@ -74,7 +74,7 @@ Each invocation follows these steps:
 4. Run `cross run --target <triple> --manifest-path <directory>/Cargo.toml` from the original working directory.
 5. Return the program's exit code and remove the owned temporary package, including its default build directory.
 
-A failed preparation step prevents execution. Compiler and runtime failures still trigger cleanup. On `SIGINT` or `SIGTERM`, the adapter signals the process group, forcibly removes its own named container, and returns `130` or `143`.
+A failed preparation step prevents execution. Compiler and runtime failures still trigger cleanup. On `SIGINT` or `SIGTERM`, the adapter signals the process group, escalates if it fails to stop, and returns `130` or `143`. It checks for its named container after execution and retries removal within a deadline after an interruption. Cleanup errors are reported on stderr and preserve the execution status.
 
 `ACTIONS_SHELL_KEEP=1` retains the package for inspection, including after a failure. `ACTIONS_SHELL_DEBUG=1` prints commands containing the package location. `ACTIONS_SHELL_CROSS_COMMAND` and `ACTIONS_SHELL_CROSS_ARGS` override Cross; the existing `ACTIONS_SHELL_RUST_SCRIPT_COMMAND` and `ACTIONS_SHELL_RUST_SCRIPT_ARGS` overrides also apply to the package generator.
 
