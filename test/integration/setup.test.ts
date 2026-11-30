@@ -50,7 +50,7 @@ describe('setup action', () => {
 			);
 			const plan = planSpawn(shim, ['node', script]);
 			const s = spawnSync(plan.file, plan.args, {
-			env: plan.env,
+				env: plan.env,
 				encoding: 'utf8',
 				windowsHide: true,
 				windowsVerbatimArguments: plan.windowsVerbatimArguments,

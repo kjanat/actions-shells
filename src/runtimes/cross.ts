@@ -36,7 +36,9 @@ function validateConfig(_: readonly string[], env: NodeJS.ProcessEnv): void {
 		}
 	}
 	if (applyEnvOverrides(crossEngineTool(env), env).extraArgs.length) {
-		throw new Error('actions-shell: Cross accepts a container engine executable only. Use engine configuration or a wrapper instead of ACTIONS_SHELL_CROSS_CONTAINER_ENGINE_ARGS.');
+		throw new Error(
+			'actions-shell: Cross accepts a container engine executable only. Use engine configuration or a wrapper instead of ACTIONS_SHELL_CROSS_CONTAINER_ENGINE_ARGS.',
+		);
 	}
 }
 
@@ -45,8 +47,12 @@ function runEngine(engine: string, args: string[], env: NodeJS.ProcessEnv, deadl
 		const child = spawn(engine, args, { env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
 		let stdout = '';
 		let stderr = '';
-		child.stdout.setEncoding('utf8').on('data', (chunk: string) => { stdout = (stdout + chunk).slice(-65536); });
-		child.stderr.setEncoding('utf8').on('data', (chunk: string) => { stderr = (stderr + chunk).slice(-4096); });
+		child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
+			stdout = (stdout + chunk).slice(-65536);
+		});
+		child.stderr.setEncoding('utf8').on('data', (chunk: string) => {
+			stderr = (stderr + chunk).slice(-4096);
+		});
 		const timer = setTimeout(() => {
 			try {
 				if (child.pid) process.kill(-child.pid, 'SIGKILL');

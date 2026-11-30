@@ -60,9 +60,6 @@
 			"onFail": "warn"
 		}
 	},
-	"volta": {
-		"node": "26.13.1"
-	},
 	"publishConfig": {
 		"access": "public"
 	}

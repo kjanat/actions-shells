@@ -214,40 +214,43 @@ describe('introspection', () => {
 	});
 });
 
-it.skipIf(process.platform !== 'win32')('reports a rejected batch probe alongside healthy runtimes in doctor JSON', () => {
-	const launcher = path.join(dir, 'runtime.cmd');
-	writeFileSync(launcher, '@echo probe unexpectedly ran\r\n');
-	const rejectedArgs = `'-J-Dmessage="hello"'`;
-	const env = {
-		PATH: dir,
-		Path: dir,
-		GITHUB_ACTIONS: 'false',
-		ACTIONS_SHELL_NODE_COMMAND: process.execPath,
-		ACTIONS_SHELL_KOTLIN_COMMAND: launcher,
-		ACTIONS_SHELL_KOTLIN_ARGS: rejectedArgs,
-	};
-	const result = runCli(['doctor', '--json'], env);
-	expect(result.status, result.stderr).toBe(0);
-	expect(JSON.parse(result.stdout)).toMatchObject({
-		runtimes: expect.arrayContaining([
-			expect.objectContaining({ runtime: 'node', status: 'ready' }),
-			expect.objectContaining({
-				runtime: 'kotlin',
-				status: 'version-check-failed',
-				detail: expect.stringContaining('double quotes'),
-			}),
-		]),
-	});
+it.skipIf(process.platform !== 'win32')(
+	'reports a rejected batch probe alongside healthy runtimes in doctor JSON',
+	() => {
+		const launcher = path.join(dir, 'runtime.cmd');
+		writeFileSync(launcher, '@echo probe unexpectedly ran\r\n');
+		const rejectedArgs = `'-J-Dmessage="hello"'`;
+		const env = {
+			PATH: dir,
+			Path: dir,
+			GITHUB_ACTIONS: 'false',
+			ACTIONS_SHELL_NODE_COMMAND: process.execPath,
+			ACTIONS_SHELL_KOTLIN_COMMAND: launcher,
+			ACTIONS_SHELL_KOTLIN_ARGS: rejectedArgs,
+		};
+		const result = runCli(['doctor', '--json'], env);
+		expect(result.status, result.stderr).toBe(0);
+		expect(JSON.parse(result.stdout)).toMatchObject({
+			runtimes: expect.arrayContaining([
+				expect.objectContaining({ runtime: 'node', status: 'ready' }),
+				expect.objectContaining({
+					runtime: 'kotlin',
+					status: 'version-check-failed',
+					detail: expect.stringContaining('double quotes'),
+				}),
+			]),
+		});
 
-	const versioned = runCli(['doctor', 'py3.11', '--json'], {
-		...env,
-		ACTIONS_SHELL_PYTHON3_11_COMMAND: launcher,
-		ACTIONS_SHELL_PYTHON3_11_ARGS: rejectedArgs,
-	});
-	expect(versioned.status, versioned.stderr).toBe(1);
-	expect(JSON.parse(versioned.stdout)).toMatchObject({
-		runtime: 'python3.11',
-		status: 'version-check-failed',
-		detail: expect.stringContaining('double quotes'),
-	});
-});
+		const versioned = runCli(['doctor', 'py3.11', '--json'], {
+			...env,
+			ACTIONS_SHELL_PYTHON3_11_COMMAND: launcher,
+			ACTIONS_SHELL_PYTHON3_11_ARGS: rejectedArgs,
+		});
+		expect(versioned.status, versioned.stderr).toBe(1);
+		expect(JSON.parse(versioned.stdout)).toMatchObject({
+			runtime: 'python3.11',
+			status: 'version-check-failed',
+			detail: expect.stringContaining('double quotes'),
+		});
+	},
+);

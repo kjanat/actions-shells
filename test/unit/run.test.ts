@@ -94,8 +94,12 @@ it('preserves the execution status and attempts both cleanup paths after teardow
 				path: p,
 				stages: [],
 				env: process.env,
-				teardown: async () => { throw new Error('teardown failed'); },
-				cleanup: () => { throw new Error('package cleanup failed'); },
+				teardown: async () => {
+					throw new Error('teardown failed');
+				},
+				cleanup: () => {
+					throw new Error('package cleanup failed');
+				},
 			}),
 		};
 		expect(await runScript({ adapter, scriptPath: script, userArgs: [] })).toBe(42);
