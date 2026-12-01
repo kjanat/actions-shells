@@ -1,0 +1,21 @@
+{
+	"name": "actions-shells",
+	"description": "More shells for 'run:'. Additional executable languages for GitHub Actions steps",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/kjanat/actions-shells.git",
+		"directory": "packages/actions-shells"
+	},
+	"license": "MIT",
+	"type": "module",
+	"bin": {
+		"actions-shells": "./actions-shells.mjs"
+	},
+	"files": ["/actions-shells.mjs"],
+	"engines": {
+		"node": "^24 || ^26"
+	},
+	"publishConfig": {
+		"access": "public"
+	}
+}

@@ -41,6 +41,13 @@ jobs:
           std::process::exit(status.code().unwrap_or(1));
 ````
 
+On a runner with Node.js 24 or 26 and `rust-script` on `PATH`, you can use the npm package as the shell.
+
+```yaml
+- shell: npx actions-shells rust-script "{0}"
+  run: println!("hello, Actions");
+```
+
 ## Visual Studio on Windows
 
 ```yaml

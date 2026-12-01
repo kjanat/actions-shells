@@ -22,9 +22,11 @@
       ],
       "mustPublish": [
         "pkg:npm/%40kjanat/actions-shells",
+        "pkg:npm/actions-shells",
         "workflow:github-packages",
         "workflow:action-release"
       ],
+      "credentials": ["npm-token"],
       "promote": {
         "publishWhen": "version-commit-pushed",
         "workflow": {
@@ -33,6 +35,7 @@
           "mode": "dispatch",
           "publications": [
             "pkg:npm/%40kjanat/actions-shells",
+            "pkg:npm/actions-shells",
             "workflow:github-packages",
             "workflow:action-release"
           ]
