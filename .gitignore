@@ -1,8 +1,11 @@
 node_modules/
-# build output only lives in release tags, never on master
+# Build output is never tracked on the source branch.
 /cli.mjs
+/index.d.mts
+/index.mjs
 /setup.mjs
 /*.mjs.map
+/dist/actions-shells/
 /release/
 coverage/
 .vitest/

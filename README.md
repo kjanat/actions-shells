@@ -41,6 +41,13 @@ jobs:
           std::process::exit(status.code().unwrap_or(1));
 ````
 
+On a runner with Node.js 24 or 26 and `rust-script` on `PATH`, you can use the npm package as the shell.
+
+```yaml
+- shell: npx actions-shells rust-script "{0}"
+  run: println!("hello, Actions");
+```
+
 ## Visual Studio on Windows
 
 ```yaml
@@ -66,6 +73,19 @@ That is the whole job. `actions-shells` does **not**:
 - install runtimes — use your project's tool manager or one of the setup options below;
 - rewrite your source — if a runtime needs `fn main()`, you write `fn main()`;
 - need any `GITHUB_*` variables — `actions-shell go ./script` works on a laptop too.
+
+## Use as a library
+
+Import the runner from `@kjanat/actions-shells` to run a script from Node.js. `runScript` returns the script's exit code.
+
+```js
+import { resolveRuntime, runScript } from '@kjanat/actions-shells';
+
+const adapter = resolveRuntime('bash');
+if (!adapter) throw new Error('Unknown runtime: bash');
+
+process.exitCode = await runScript({ adapter, scriptPath: './script.sh', userArgs: [] });
+```
 
 ## Runtimes
 
