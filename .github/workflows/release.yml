@@ -59,6 +59,14 @@ jobs:
         run: |
           rev=$(git rev-parse --verify HEAD)
           pnpm pkg set "${version}" "rev=${rev}"
+          release_version=${version#version=}
+          short_rev=$(git log -1 --format=%h)
+          commit_date=$(date -u -d "@$(git log -1 --format=%ct)" +%F)
+          git archive HEAD CHANGELOG.md | tar -xO CHANGELOG.md | sed \
+            -e "s|^## \[${short_rev}\]$|## [${release_version}] - ${commit_date}|" \
+            -e "s|^\[${short_rev}\]: .*|[${release_version}]: https://github.com/kjanat/actions-shells/releases/tag/v${release_version}|" \
+            > "${RUNNER_TEMP}/CHANGELOG.md"
+          mv -- "${RUNNER_TEMP}/CHANGELOG.md" CHANGELOG.md
       - run: run build
       - parallel:
           - run: run test:unit
@@ -69,11 +77,15 @@ jobs:
         run: sha256sum cli.mjs setup.mjs action.yml | tee SHA256SUMS release/SHA256SUMS
 
       - name: Pack npm packages
-        id: package
         run: |
           pnpm pack --out "${RUNNER_TEMP}/actions-shells.tgz"
           pnpm --dir dist/actions-shells pack --out "${RUNNER_TEMP}/actions-shells-unscoped.tgz"
-          node --input-type=module <<'JS'
+
+      - name: Compute npm package integrity
+        id: package
+        working-directory: ${{ runner.temp }}
+        shell: npx @kjanat/actions-shells node {0}
+        run: |
           import { createHash } from 'node:crypto';
           import { appendFileSync, readFileSync } from 'node:fs';
           import { join } from 'node:path';
@@ -82,17 +94,17 @@ jobs:
             const integrity = `sha512-${createHash('sha512').update(readFileSync(tarball)).digest('base64')}`;
             appendFileSync(process.env.GITHUB_OUTPUT, `${prefix}tarball=${tarball}\n${prefix}integrity=${integrity}\n`);
           }
-          JS
 
       - name: Check existing npm publications
         id: npm_registry
+        working-directory: ${{ runner.temp }}
+        shell: npx @kjanat/actions-shells node {0}
         env:
           VERSION: ${{ steps.v.outputs.version }}
           CHANNEL: ${{ steps.v.outputs.channel }}
           SCOPED_INTEGRITY: ${{ steps.package.outputs.integrity }}
           UNSCOPED_INTEGRITY: ${{ steps.package.outputs.unscoped-integrity }}
         run: |
-          node --input-type=module <<'JS'
           import { appendFileSync } from 'node:fs';
           const { VERSION: version, CHANNEL: channel, SCOPED_INTEGRITY, UNSCOPED_INTEGRITY, GITHUB_OUTPUT } = process.env;
           const registryVersion = version.split('+', 1)[0];
@@ -127,7 +139,6 @@ jobs:
             checkPublication('actions-shells', UNSCOPED_INTEGRITY),
           ]);
           appendFileSync(GITHUB_OUTPUT, `scoped=${scoped}\nunscoped=${unscoped}\n`);
-          JS
 
       - name: Publish scoped package to npmjs.org
         if: ${{ steps.npm_registry.outputs.scoped != 'published' }}

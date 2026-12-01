@@ -2,7 +2,7 @@
 
 Changes are grouped by release, newest first. Release dates use UTC.
 
-## [Unreleased]
+## [$Format:%h$]
 
 ### Added
 
@@ -81,7 +81,7 @@ Initial release.
 - Launch Windows `.cmd` and `.bat` runtime commands through `cmd.exe`.
 - Accept Windows CRLF line endings when writing GitHub runner environment and output files.
 
-[Unreleased]: https://github.com/kjanat/actions-shells/compare/v0.3.0...HEAD
+[$Format:%h$]: https://github.com/kjanat/actions-shells/commit/$Format:%H$
 [0.3.0]: https://github.com/kjanat/actions-shells/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/kjanat/actions-shells/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/kjanat/actions-shells/releases/tag/v0.2.0

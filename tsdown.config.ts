@@ -4,7 +4,7 @@ import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'no
 import { join } from 'node:path';
 import { defineConfig } from 'tsdown';
 
-const source = resolveSourceMetadata(import.meta.dirname);
+const source = resolveSourceMetadata(import.meta.dirname, { rev: pkg.rev, commitDate: '$Format:%cI$' });
 
 const common = {
 	outDir: import.meta.dirname,
