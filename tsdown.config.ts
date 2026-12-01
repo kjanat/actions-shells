@@ -6,7 +6,6 @@ import { defineConfig } from 'tsdown';
 
 const version = env.ACTIONS_SHELL_VERSION ?? pkg.version;
 const commitSha = env.GITHUB_SHA ?? spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
-const buildDate = new Date().toISOString();
 
 const banner = `\
 /**
@@ -15,7 +14,6 @@ const banner = `\
   * @license ${pkg.license}
   *
   * @gitRef ${commitSha}
-  * @buildDate ${buildDate}
   *
   * @see ${packageRepositoryUrl(pkg)}
   */`;
