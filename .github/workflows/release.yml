@@ -55,10 +55,10 @@ jobs:
 
       - run: runner i -pf lint typecheck
       - name: Set package version and revision
-        env: { VERSION: "${{ steps.v.outputs.version }}" }
+        env: { version: "version=${{ steps.v.outputs.version }}" }
         run: |
           rev=$(git rev-parse --verify HEAD)
-          pnpm pkg set "version=${VERSION}" "rev=${rev}"
+          pnpm pkg set "${version}" "rev=${rev}"
       - run: run build
       - parallel:
           - run: run test:unit
