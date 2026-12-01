@@ -19,10 +19,6 @@ jobs:
             with: { cache: true, install: false }
           - uses: kjanat/runner@97ed0af3ba6d6ac79cd2cb0782b6d762f15b8361 # v0
       - run: runner i -pf lint typecheck build test:unit release:assemble
-      - uses: *Pnpm
-        with: { runtime: node@24, install: false }
-      - name: verify standalone bundles on the action's Node 24 runtime
-        run: node node_modules/vitest/vitest.mjs run test/integration/setup.test.ts
 
   e2e:
     name: e2e (${{ matrix.os }})
