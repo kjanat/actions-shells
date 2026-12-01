@@ -8,9 +8,7 @@
 	"type": "module",
 	"exports": {
 		"./cli": "./cli.mjs",
-		"./cli.mjs": "./cli.mjs",
-		"./package.json": "./package.json",
-		"./setup.mjs": "./setup.mjs"
+		"./package.json": "./package.json"
 	},
 	"imports": {
 		"#*": "./src/*.ts",

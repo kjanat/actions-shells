@@ -29,6 +29,17 @@ const common = {
 } satisfies import('tsdown').UserConfig;
 
 export default defineConfig([
-	{ ...common, entry: { cli: 'src/cli.ts' } },
+	{
+		...common,
+		entry: { cli: 'src/cli.ts' },
+		exports: {
+			bin: false,
+			inlinedDependencies: false,
+			customExports: generatedExports => ({
+				'./cli': generatedExports['.'],
+				'./package.json': generatedExports['./package.json'],
+			}),
+		},
+	},
 	{ ...common, entry: { setup: 'src/setup.ts' } },
 ]);
