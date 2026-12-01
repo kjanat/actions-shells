@@ -1,7 +1,7 @@
 import pkg from '#pkg' with { type: 'json' };
 import { packageRepositoryUrl } from 'dreamcli/config';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { env } from 'node:process';
 import { defineConfig } from 'tsdown';
@@ -54,6 +54,10 @@ function emitUnscopedPackage() {
 	writeFileSync(join(outDir, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`);
 	writeFileSync(join(outDir, 'actions-shells.mjs'), `#!/usr/bin/env node\nimport '${pkg.name}/cli';\n`, { mode: 0o755 });
 	copyFileSync(join(import.meta.dirname, 'LICENSE'), join(outDir, 'LICENSE'));
+	const readme = readFileSync(join(import.meta.dirname, 'README.md'), 'utf8')
+		.replace(`https://img.shields.io/npm/v/${pkg.name}?`, `https://img.shields.io/npm/v/${manifest.name}?`)
+		.replace(`https://npm.im/${pkg.name})`, `https://npm.im/${manifest.name})`);
+	writeFileSync(join(outDir, 'README.md'), readme);
 }
 
 export default defineConfig([
