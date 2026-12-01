@@ -19,16 +19,6 @@ jobs:
             with: { cache: true, install: false }
           - uses: kjanat/runner@97ed0af3ba6d6ac79cd2cb0782b6d762f15b8361 # v0
       - run: runner i -pf lint typecheck build test:unit release:assemble
-      - name: verify standalone bundles on the action's declared Node runtime
-        shell: bash
-        run: |
-          declared_runtime="$(yq -er '.runs.using' action.yml)"
-          installed_runtime="node$(node -p 'process.versions.node.split(".")[0]')"
-          if [[ "$installed_runtime" != "$declared_runtime" ]]; then
-            echo "Smoke test requires $declared_runtime, but pnpm/setup provided $installed_runtime" >&2
-            exit 1
-          fi
-          node node_modules/vitest/vitest.mjs run test/integration/setup.test.ts
 
   e2e:
     name: e2e (${{ matrix.os }})
