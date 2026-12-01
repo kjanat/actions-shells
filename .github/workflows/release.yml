@@ -72,18 +72,7 @@ jobs:
         id: package
         run: |
           pnpm pack --out "${RUNNER_TEMP}/actions-shells.tgz"
-          unscoped_dir="${RUNNER_TEMP}/actions-shells-unscoped"
-          mkdir -p "${unscoped_dir}"
-          cp packages/actions-shells/actions-shells.mjs LICENSE "${unscoped_dir}/"
-          node --input-type=module - "${unscoped_dir}/package.json" <<'JS'
-          import { readFileSync, writeFileSync } from 'node:fs';
-          const scoped = JSON.parse(readFileSync('package.json', 'utf8'));
-          const template = JSON.parse(readFileSync('packages/actions-shells/package.template.json', 'utf8'));
-          const version = scoped.version.split('+', 1)[0];
-          const manifest = { ...template, version, dependencies: { [scoped.name]: version } };
-          writeFileSync(process.argv[2], `${JSON.stringify(manifest, null, 2)}\n`);
-          JS
-          pnpm --dir "${unscoped_dir}" pack --out "${RUNNER_TEMP}/actions-shells-unscoped.tgz"
+          pnpm --dir dist/actions-shells pack --out "${RUNNER_TEMP}/actions-shells-unscoped.tgz"
           node --input-type=module <<'JS'
           import { createHash } from 'node:crypto';
           import { appendFileSync, readFileSync } from 'node:fs';

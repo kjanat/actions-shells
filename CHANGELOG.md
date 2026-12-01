@@ -7,6 +7,7 @@ Changes are grouped by release, newest first. Release dates use UTC.
 ### Added
 
 - Run the CLI from npm as `npx actions-shells`.
+- Run scripts programmatically with the Node.js API exported by `@kjanat/actions-shells`.
 
 ## [0.3.0] - 2026-12-01
 

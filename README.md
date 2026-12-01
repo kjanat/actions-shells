@@ -74,6 +74,19 @@ That is the whole job. `actions-shells` does **not**:
 - rewrite your source — if a runtime needs `fn main()`, you write `fn main()`;
 - need any `GITHUB_*` variables — `actions-shell go ./script` works on a laptop too.
 
+## Use as a library
+
+Import the runner from `@kjanat/actions-shells` to run a script from Node.js. `runScript` returns the script's exit code.
+
+```js
+import { resolveRuntime, runScript } from '@kjanat/actions-shells';
+
+const adapter = resolveRuntime('bash');
+if (!adapter) throw new Error('Unknown runtime: bash');
+
+process.exitCode = await runScript({ adapter, scriptPath: './script.sh', userArgs: [] });
+```
+
 ## Runtimes
 
 See the [runtime guides](docs/README.md) for examples, arguments, and prerequisites for each supported shell.

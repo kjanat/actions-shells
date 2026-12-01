@@ -1,6 +1,8 @@
 import pkg from '#pkg' with { type: 'json' };
 import { packageRepositoryUrl } from 'dreamcli/config';
 import { spawnSync } from 'node:child_process';
+import { copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { env } from 'node:process';
 import { defineConfig } from 'tsdown';
 
@@ -28,18 +30,34 @@ const common = {
 	outputOptions: { codeSplitting: false },
 } satisfies import('tsdown').UserConfig;
 
+const packageExports = { bin: false, inlinedDependencies: false };
+
+function emitUnscopedPackage() {
+	const outDir = join(import.meta.dirname, 'dist/actions-shells');
+	const packageVersion = pkg.version.replace(/\+.*$/, '');
+	const manifest = {
+		name: 'actions-shells',
+		version: packageVersion,
+		description: pkg.description,
+		repository: pkg.repository,
+		license: pkg.license,
+		type: pkg.type,
+		bin: { 'actions-shells': './actions-shells.mjs' },
+		files: ['/actions-shells.mjs'],
+		dependencies: { [pkg.name]: packageVersion },
+		engines: pkg.engines,
+		publishConfig: pkg.publishConfig,
+	};
+
+	rmSync(outDir, { recursive: true, force: true });
+	mkdirSync(outDir, { recursive: true });
+	writeFileSync(join(outDir, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+	writeFileSync(join(outDir, 'actions-shells.mjs'), `#!/usr/bin/env node\nimport '${pkg.name}/cli';\n`, { mode: 0o755 });
+	copyFileSync(join(import.meta.dirname, 'LICENSE'), join(outDir, 'LICENSE'));
+}
+
 export default defineConfig([
-	{
-		...common,
-		entry: { cli: 'src/cli.ts' },
-		exports: {
-			bin: false,
-			inlinedDependencies: false,
-			customExports: generatedExports => ({
-				'./cli': generatedExports['.'],
-				'./package.json': generatedExports['./package.json'],
-			}),
-		},
-	},
+	{ ...common, entry: { index: 'src/index.ts' }, dts: true, exports: packageExports },
+	{ ...common, entry: { cli: 'src/cli.ts' }, exports: packageExports, hooks: { 'build:done': emitUnscopedPackage } },
 	{ ...common, entry: { setup: 'src/setup.ts' } },
 ]);
