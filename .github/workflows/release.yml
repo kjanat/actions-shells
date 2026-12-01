@@ -52,14 +52,14 @@ jobs:
           echo "prerelease=${prerelease}" >> "${GITHUB_OUTPUT}"
           [[ "${prerelease}" == true ]] && channel=next || channel=latest
           echo "channel=${channel}" >> "${GITHUB_OUTPUT}"
-          echo "ACTIONS_SHELL_VERSION=${VERSION}" >> "${GITHUB_ENV}"
 
       - run: runner i -pf lint typecheck
-      - name: Set package version
+      - name: Set package version and revision
         env: { VERSION: "${{ steps.v.outputs.version }}" }
-        run: pnpm pkg set "version=${VERSION}"
+        run: |
+          rev=$(git rev-parse --verify HEAD)
+          pnpm pkg set "version=${VERSION}" "rev=${rev}"
       - run: run build
-        env: { ACTIONS_SHELL_VERSION: "${{ steps.v.outputs.version }}" }
       - parallel:
           - run: run test:unit
           - run: run vitest run test/integration

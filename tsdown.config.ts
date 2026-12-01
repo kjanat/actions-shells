@@ -1,33 +1,17 @@
+import { createBuildBanner, resolveSourceMetadata } from '#build-metadata';
 import pkg from '#pkg' with { type: 'json' };
-import { packageRepositoryUrl } from 'dreamcli/config';
-import { spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { env } from 'node:process';
 import { defineConfig } from 'tsdown';
 
-const version = env.ACTIONS_SHELL_VERSION ?? pkg.version;
-const commitSha = env.GITHUB_SHA ?? spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
-const buildDate = new Date().toISOString();
-
-const banner = `\
-/**
-  * actions-shells ${version}
-  * @author ${pkg.author}
-  * @license ${pkg.license}
-  *
-  * @gitRef ${commitSha}
-  * @buildDate ${buildDate}
-  *
-  * @see ${packageRepositoryUrl(pkg)}
-  */`;
+const source = resolveSourceMetadata(import.meta.dirname);
 
 const common = {
 	outDir: import.meta.dirname,
 	clean: false,
 	target: 'node24',
-	define: { 'process.env.ACTIONS_SHELL_VERSION_PLACEHOLDER': JSON.stringify(version) },
-	banner: { js: banner },
+	define: { 'process.env.ACTIONS_SHELL_VERSION_PLACEHOLDER': JSON.stringify(pkg.version) },
+	banner: { js: createBuildBanner(source) },
 	minify: true,
 	outputOptions: { codeSplitting: false },
 } satisfies import('tsdown').UserConfig;
@@ -40,6 +24,7 @@ function emitUnscopedPackage() {
 	const manifest = {
 		name: 'actions-shells',
 		version: packageVersion,
+		rev: source.rev,
 		description: pkg.description,
 		repository: pkg.repository,
 		license: pkg.license,
