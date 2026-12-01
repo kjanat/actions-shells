@@ -4,7 +4,7 @@ Changes are grouped by release, newest first. Release dates use UTC.
 
 ## [Unreleased]
 
-## [0.3.0] - 2026-11-30
+## [0.3.0] - 2026-12-01
 
 ### Added
 
