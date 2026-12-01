@@ -17,7 +17,7 @@ jobs:
       - uses: taiki-e/install-action@v2
         with: { tool: rust-script }
 
-      - uses: kjanat/actions-shells@v0.2.1
+      - uses: kjanat/actions-shells@v0.3.0
 
       - run: println!("hello, Actions");
 
@@ -74,7 +74,7 @@ See the [runtime guides](docs/README.md) for examples, arguments, and prerequisi
 | `actions-shell msvc {0}`                    | Visual Studio Developer PowerShell            | Visual Studio C++ tools and PowerShell 7.4+                                              | Alias for `vs-pwsh`. Windows only.                                                                      |
 | `actions-shell vs-cmd {0}`                  | Visual Studio Developer Command Prompt        | Visual Studio C++ tools                                                                  | Windows batch syntax.                                                                                   |
 | `actions-shell bash {0}`                    | `bash --noprofile --norc -euo pipefail`       | Bash on the runner                                                                       | Stops on unhandled failures, unset variables and failing pipelines. Pass `+u` to allow unset variables. |
-| `actions-shell msys2 {0}`                   | `msys2` shell helper                          | [MSYS2 setup](#msys2)                                                                    | Windows only. Keeps the environment selected by setup-msys2. Unreleased.                                |
+| `actions-shell msys2 {0}`                   | `msys2` shell helper                          | [MSYS2 setup](#msys2)                                                                    | Windows only. Keeps the environment selected by setup-msys2.                                            |
 | `actions-shell rust-script {0}`             | [rust-script]                                 | [Rust and script tools](#rust-and-script-tools)                                          | Bare statements, `fn main()`, and embedded Cargo manifests. rust-script caches compiled artifacts.      |
 | `actions-shell cross --target <triple> {0}` | `rust-script --package` + `cross run`         | [Cross guide](https://github.com/kjanat/actions-shells/blob/master/docs/cross.md)        | Inline Rust on another target. Linux host and local Docker or Podman required. Available since v0.2.0.  |
 | `actions-shell cargo-script {0}`            | `cargo +nightly -Zscript`                     | [Nightly Rust](#rust-and-script-tools)                                                   | Requires `fn main()`.                                                                                   |
@@ -127,7 +127,7 @@ Use the tool versions already declared by your project. For a repository with `m
 ```yaml
 - uses: actions/checkout@v7
 - uses: jdx/mise-action@v5
-- uses: kjanat/actions-shells@v0.2.1
+- uses: kjanat/actions-shells@v0.3.0
   with: { doctor: true, runtimes: "kotlin, lua" }
 ```
 
@@ -168,7 +168,7 @@ Per step:
 ```yaml
 - uses: actions/setup-go@v7
   with: { go-version: stable }
-- uses: kjanat/actions-shells@v0.2.1
+- uses: kjanat/actions-shells@v0.3.0
 
 - shell: actions-shell go {0}
   run: |
@@ -183,7 +183,7 @@ Job-wide:
 defaults: { run: { shell: "actions-shell deno {0}" } }
 steps:
   - uses: denoland/setup-deno@v2
-  - uses: kjanat/actions-shells@v0.2.1 # a `uses:` step, so the default shell does not apply to it
+  - uses: kjanat/actions-shells@v0.3.0 # a `uses:` step, so the default shell does not apply to it
   - run: console.log(Deno.version.deno);
 ```
 
@@ -282,7 +282,7 @@ jobs:
         run: echo "$MSYSTEM"
 ```
 
-To use the built-in wrapper (unreleased), add Actions Shells after setup and use:
+To use the built-in wrapper, add Actions Shells after setup and use:
 
 ```yaml
 - shell: actions-shell msys2 {0}

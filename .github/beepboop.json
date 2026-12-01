@@ -8,13 +8,25 @@
         "kind": "tags",
         "prefix": "v"
       },
+      "versionFiles": [
+        {
+          "path": "package.json",
+          "format": "json",
+          "key": ["version"]
+        },
+        {
+          "path": "README.md",
+          "format": "text",
+          "pattern": "^[ \\t]*-[ \\t]+uses:[ \\t]+kjanat/actions-shells@v(?<version>[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?)(?:[ \\t]+#[^\\r\\n]*)?[ \\t]*\\r?$"
+        }
+      ],
       "mustPublish": [
         "pkg:npm/%40kjanat/actions-shells",
         "workflow:github-packages",
         "workflow:action-release"
       ],
       "promote": {
-        "publishWhen": "approved-in-beepboop",
+        "publishWhen": "version-commit-pushed",
         "workflow": {
           "file": "release.yml",
           "ref": "master",

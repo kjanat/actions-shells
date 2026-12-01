@@ -4,30 +4,41 @@ Changes are grouped by release, newest first. Release dates use UTC.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-01
+
 ### Added
 
-- Run Windows steps in Visual Studio Developer PowerShell (`msvc`, `vs-pwsh`) or Developer Command Prompt (`vs-cmd`). The shells discover Visual Studio or Build Tools, support MSVC host and target selection, and use the workspace drive for temporary files on GitHub Actions.
+- Run Windows steps in Visual Studio Developer PowerShell (`msvc`, `vs-pwsh`) or Developer Command Prompt (`vs-cmd`). The shells discover Visual Studio or Build Tools, support MSVC host and target selection, and use the workspace drive for temporary files on GitHub Actions. (#25)
+- Run Windows steps with `actions-shell msys2 {0}` using the environment selected by `setup-msys2`. (#23)
+
+### Fixed
+
+- Preserve supported Windows batch arguments and reject arguments with embedded double quotes, line breaks, or NUL characters with a clear error. (#28)
+- Clean up Windows runtime processes and Cross containers on cancellation. Bound the time spent on Cross engine cleanup. (#28)
+- Keep `actions-shell doctor` reporting healthy runtimes when another runtime's version probe fails. (#28)
+
+## [0.2.1] - 2026-11-14
 
 ### Changed
 
 - Build the package tarball with `pnpm pack` and publish the same archive to npmjs.org and GitHub Packages.
-- Publish to npm through the trusted publisher configured for `kjanat/actions-shells` and `release.yml`, without retrieving a long-lived npm token from Beepboop. GitHub Packages continues to use the workflow's GitHub token.
+- Publish to npm through trusted publisher.
 
 ### Fixed
 
-- Prepare `package.json` and all four README installation examples for 0.2.1. Previously, the release workflow changed the package version only in its temporary checkout, leaving the repository and examples at 0.1.0.
+- Align the source package version and README installation examples with 0.2.1.
 
 ## [0.2.0] - 2026-11-14
 
 ### Added
 
-- Run inline Rust for another target with `actions-shell cross --target <triple> {0}` on Linux. Cross uses Docker or Podman and accepts rust-script dependency manifests. The adapter checks prerequisites, mounts the workspace and GitHub command files, and removes its container when interrupted. ([#5])
-- Run Bash through `actions-shell bash {0}` with `errexit`, `nounset`, and `pipefail` enabled. Caller flags such as `+u` can relax individual defaults; normal conditional error handling still works. ([#12])
-- Run PowerShell 7.4 or newer through `actions-shell pwsh {0}` with profiles disabled and terminating error defaults. PowerShell errors and failed native commands stop the step; explicit exit codes and native failure statuses reach the workflow. ([#13])
-- Select an installed Python minor version with `actions-shell py3.11 {0}` or `actions-shell python3.11 {0}`. Candidates are checked before execution, and a missing version produces an error instead of running a different interpreter. ([#14])
-- Run Python through uv with `actions-shell uv {0}`, `uv-python`, or a versioned selector such as `uv-python3.11`. Support inline PEP 723 dependencies, uv-managed Python downloads, and options such as `--python`, `--with`, and `--no-project`. ([#15])
-- Provide a guide for each of the 21 runtimes, with workflow examples, prerequisites, aliases, flag handling, and runtime-specific constraints. ([#17])
-- Publish `@kjanat/actions-shells` to both npmjs.org and GitHub Packages through Beepboop-managed releases. ([#11])
+- Run inline Rust for another target with `actions-shell cross --target <triple> {0}` on Linux. Cross uses Docker or Podman and accepts rust-script dependency manifests. The adapter checks prerequisites, mounts the workspace and GitHub command files, and removes its container when interrupted. (#5)
+- Run Bash through `actions-shell bash {0}` with `errexit`, `nounset`, and `pipefail` enabled. Caller flags such as `+u` can relax individual defaults; normal conditional error handling still works. (#12)
+- Run PowerShell 7.4 or newer through `actions-shell pwsh {0}` with profiles disabled and terminating error defaults. PowerShell errors and failed native commands stop the step; explicit exit codes and native failure statuses reach the workflow. (#13)
+- Select an installed Python minor version with `actions-shell py3.11 {0}` or `actions-shell python3.11 {0}`. Candidates are checked before execution, and a missing version produces an error instead of running a different interpreter. (#14)
+- Run Python through uv with `actions-shell uv {0}`, `uv-python`, or a versioned selector such as `uv-python3.11`. Support inline PEP 723 dependencies, uv-managed Python downloads, and options such as `--python`, `--with`, and `--no-project`. (#15)
+- Provide a guide for each of the 21 runtimes, with workflow examples, prerequisites, aliases, flag handling, and runtime-specific constraints. (#17)
+- Publish `@kjanat/actions-shells` to both npmjs.org and GitHub Packages through Beepboop-managed releases. (#11)
 
 ### Changed
 
@@ -65,13 +76,8 @@ Initial release.
 - Launch Windows `.cmd` and `.bat` runtime commands through `cmd.exe`.
 - Accept Windows CRLF line endings when writing GitHub runner environment and output files.
 
-[Unreleased]: https://github.com/kjanat/actions-shells/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/kjanat/actions-shells/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/kjanat/actions-shells/compare/v0.2.1...v0.3.0
+[0.2.1]: https://github.com/kjanat/actions-shells/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/kjanat/actions-shells/releases/tag/v0.2.0
 [0.1.0]: https://github.com/kjanat/actions-shells/releases/tag/v0.1.0
-[#5]: https://github.com/kjanat/actions-shells/pull/5
-[#11]: https://github.com/kjanat/actions-shells/pull/11
-[#12]: https://github.com/kjanat/actions-shells/pull/12
-[#13]: https://github.com/kjanat/actions-shells/pull/13
-[#14]: https://github.com/kjanat/actions-shells/pull/14
-[#15]: https://github.com/kjanat/actions-shells/pull/15
-[#17]: https://github.com/kjanat/actions-shells/pull/17
