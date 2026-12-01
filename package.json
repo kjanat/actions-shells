@@ -6,6 +6,12 @@
 	"license": "MIT",
 	"author": "Kaj Kowalski",
 	"type": "module",
+	"exports": {
+		"./cli": "./cli.mjs",
+		"./cli.mjs": "./cli.mjs",
+		"./package.json": "./package.json",
+		"./setup.mjs": "./setup.mjs"
+	},
 	"imports": {
 		"#*": "./src/*.ts",
 		"#runtimes": "./src/runtimes/index.ts",

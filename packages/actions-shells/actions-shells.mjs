@@ -1,2 +1,2 @@
 #!/usr/bin/env node
-import '@kjanat/actions-shells/cli.mjs';
+import '@kjanat/actions-shells/cli';
