@@ -1,5 +1,8 @@
 # actions-shells
 
+[![GitHub release](https://img.shields.io/github/v/release/kjanat/actions-shells?logo=github&logoColor=white&label=release&labelColor=181717&color=black)](https://github.com/kjanat/actions-shells/releases/latest)
+[![NPM](https://img.shields.io/npm/v/@kjanat/actions-shells?logo=npm&labelColor=CB3837&color=black)](https://npm.im/@kjanat/actions-shells)
+
 **More shells for `run:`.**
 
 GitHub Actions lets a step pick its interpreter with `shell:`. Out of the box that means bash, pwsh, python, and a few others. This action adds the rest: Rust, Go, Deno, Bun, Kotlin, Swift, C#, F#, Ruby, Perl, PHP, Lua, Julia, R, and MSYS2.
