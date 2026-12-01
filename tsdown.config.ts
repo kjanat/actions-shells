@@ -42,7 +42,7 @@ function emitUnscopedPackage() {
 		repository: pkg.repository,
 		license: pkg.license,
 		type: pkg.type,
-		bin: { 'actions-shells': './actions-shells.mjs' },
+		bin: 'actions-shells.mjs',
 		files: ['/actions-shells.mjs'],
 		dependencies: { [pkg.name]: packageVersion },
 		engines: pkg.engines,
