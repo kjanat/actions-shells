@@ -8,6 +8,7 @@ Changes are grouped by release, newest first. Release dates use UTC.
 
 - Run the CLI from npm as `npx actions-shells`.
 - Run scripts programmatically with the Node.js API exported by `@kjanat/actions-shells`.
+  - Pass command and argument overrides, `debug` and `keep` to `runScript` through its `settings` option; the API does not read `ACTIONS_SHELL_*` environment variables.
 
 ## [0.3.0] - 2026-12-01
 

@@ -16,7 +16,7 @@ Install `actions-shell` as described in [runtime setup](../README.md#runtime-set
 
 `actions-shell bun {0}` runs `bun run <step-file.ts>`. The adapter creates a sibling `.ts` file when the step file lacks that extension, so Bun selects its TypeScript loader. It preserves the source contents and returns Bun's exit status. It normally removes the added file after execution. Set `ACTIONS_SHELL_KEEP` to `1` or `true` to preserve it.
 
-The canonical name is `bun`; it has no aliases. The `ts` and `typescript` aliases select [Deno](./deno.md).
+Use `bun` to select this adapter explicitly. The `ts` and `typescript` aliases use [Deno](./deno.md) when it is available and fall back to Bun when only Bun is available.
 
 ## Flags and file paths
 

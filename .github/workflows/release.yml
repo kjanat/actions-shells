@@ -17,7 +17,7 @@ on:
 
 permissions: { contents: write, id-token: write, attestations: write, packages: write }
 concurrency: { group: release, cancel-in-progress: false }
-defaults: { run: { shell: "bash -euo pipefail {0}" } }
+defaults: { run: { shell: 'npx @kjanat/actions-shells bash {0}' } }
 
 jobs:
   release:
@@ -39,10 +39,8 @@ jobs:
           ref: ${{ fromJSON(steps.release.outputs.context).sourceSha }}
           fetch-depth: 0
           token: ${{ steps.beepboop.outputs.token }}
-      - parallel:
-          - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-          - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
-            with: { cache: true, install: false }
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with: { cache: true, install: false }
       - name: Release metadata
         id: v
         env:
@@ -67,17 +65,21 @@ jobs:
         working-directory: ${{ runner.temp }}
         shell: npx @kjanat/actions-shells node {0}
         env:
-          VERSION: ${{ steps.v.outputs.version }}
-          PACKED_VERSION: ${{ steps.package.outputs.version }}
-          CHANNEL: ${{ steps.v.outputs.channel }}
-          SCOPED_INTEGRITY: ${{ steps.package.outputs.integrity }}
-          UNSCOPED_INTEGRITY: ${{ steps.package.outputs.unscoped-integrity }}
+          ${{ insert }}: ${{ steps.v.outputs }}
+          PACKAGES: ${{ steps.package.outputs.packages }}
         run: |
           import { appendFileSync } from 'node:fs';
-          const { VERSION: version, CHANNEL: channel, SCOPED_INTEGRITY, UNSCOPED_INTEGRITY, GITHUB_OUTPUT } = process.env;
+          const { version, channel, PACKAGES, GITHUB_OUTPUT } = process.env;
           const registryVersion = version.split('+', 1)[0];
-          if (process.env.PACKED_VERSION !== registryVersion) {
-            throw new Error(`The packed npm version ${process.env.PACKED_VERSION} does not match ${registryVersion}`);
+          const packages = JSON.parse(PACKAGES);
+          if (!Array.isArray(packages) || packages.length !== 2
+            || packages[0]?.name !== '@kjanat/actions-shells' || packages[1]?.name !== 'actions-shells') {
+            throw new Error('Expected the scoped and unscoped Actions Shells npm packages in dependency order');
+          }
+          for (const { name, version: packedVersion } of packages) {
+            if (packedVersion !== registryVersion) {
+              throw new Error(`The packed npm version ${packedVersion} for ${name} does not match ${registryVersion}`);
+            }
           }
 
           async function checkPublication(name, integrity) {
@@ -105,10 +107,7 @@ jobs:
             return 'published';
           }
 
-          const [scoped, unscoped] = await Promise.all([
-            checkPublication('@kjanat/actions-shells', SCOPED_INTEGRITY),
-            checkPublication('actions-shells', UNSCOPED_INTEGRITY),
-          ]);
+          const [scoped, unscoped] = await Promise.all(packages.map(({ name, integrity }) => checkPublication(name, integrity)));
           appendFileSync(GITHUB_OUTPUT, `scoped=${scoped}\nunscoped=${unscoped}\n`);
 
       - name: Publish scoped package to npmjs.org
@@ -116,9 +115,9 @@ jobs:
         id: npm
         working-directory: ${{ runner.temp }}
         env:
-          TARBALL: ${{ steps.package.outputs.tarball }}
-          CHANNEL: ${{ steps.v.outputs.channel }}
-        run: pnpm publish "./${TARBALL}" --registry=https://registry.npmjs.org --access=public --tag="${CHANNEL}" --publish-wait-timeout=600000
+          TARBALL: ${{ fromJSON(steps.package.outputs.packages)[0].filename }}
+          ${{ insert }}: ${{ steps.v.outputs }}
+        run: pnpm publish "${TARBALL}" --registry=https://registry.npmjs.org --access=public --tag="${channel}" --publish-wait-timeout=600000
 
       - name: Get first publication authorization
         if: ${{ steps.npm_registry.outputs.unscoped == 'missing-package' }}
@@ -135,42 +134,40 @@ jobs:
         env:
           NPM_BOOTSTRAP_TOKEN: ${{ fromJSON(steps.npm_credentials.outputs.values)['npm-token'] }}
           pnpm_config__auth: '{"https://registry.npmjs.org":{"@":{"authToken":"${NPM_BOOTSTRAP_TOKEN}"}}}'
-          TARBALL: ${{ steps.package.outputs.unscoped-tarball }}
-          CHANNEL: ${{ steps.v.outputs.channel }}
-        run: pnpm publish "./${TARBALL}" --registry=https://registry.npmjs.org --access=public --tag="${CHANNEL}" --provenance
+          TARBALL: ${{ fromJSON(steps.package.outputs.packages)[1].filename }}
+          ${{ insert }}: ${{ steps.v.outputs }}
+        run: pnpm publish "${TARBALL}" --registry=https://registry.npmjs.org --access=public --tag="${channel}" --provenance
 
       - name: Publish unscoped package to npmjs.org
         if: ${{ steps.npm_registry.outputs.unscoped == 'missing-version' }}
         id: npm_unscoped
         working-directory: ${{ runner.temp }}
         env:
-          TARBALL: ${{ steps.package.outputs.unscoped-tarball }}
-          CHANNEL: ${{ steps.v.outputs.channel }}
-        run: pnpm publish "./${TARBALL}" --registry=https://registry.npmjs.org --access=public --tag="${CHANNEL}"
+          TARBALL: ${{ fromJSON(steps.package.outputs.packages)[1].filename }}
+          ${{ insert }}: ${{ steps.v.outputs }}
+        run: pnpm publish "${TARBALL}" --registry=https://registry.npmjs.org --access=public --tag="${channel}"
 
       - name: Publish to GitHub Packages
         id: github_packages
         working-directory: ${{ runner.temp }}
         env:
-          "npm_config_//npm.pkg.github.com/:_authToken": ${{ github.token }}
-          TARBALL: ${{ steps.package.outputs.tarball }}
-          CHANNEL: ${{ steps.v.outputs.channel }}
-        run: pnpm publish "./${TARBALL}" --registry=https://npm.pkg.github.com --access=public --tag="${CHANNEL}"
+          'npm_config_//npm.pkg.github.com/:_authToken': ${{ github.token }}
+          TARBALL: ${{ fromJSON(steps.package.outputs.packages)[0].filename }}
+          ${{ insert }}: ${{ steps.v.outputs }}
+        run: pnpm publish "${TARBALL}" --registry=https://npm.pkg.github.com --access=public --tag="${channel}"
 
       - name: Attest build provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
         with:
           subject-path: |
-            ${{ runner.temp }}/release/cli.mjs
-            ${{ runner.temp }}/release/setup.mjs
+            ${{ runner.temp }}/release/action.mjs
             ${{ runner.temp }}/release/action.yml
 
       - name: Publish Action commit and tags
         id: tag
         env:
-          "${{ insert }}": ${{ fromJSON(steps.beepboop.outputs.gitId || '{}') }}
-          VERSION: ${{ steps.v.outputs.version }}
-          PRERELEASE: ${{ steps.v.outputs.prerelease }}
+          ${{ insert }}: ${{ fromJSON(steps.beepboop.outputs.gitId || '{}') }}
+          ${{ insert }}: ${{ steps.v.outputs }}
         run: bash scripts/publish-action.sh "${RUNNER_TEMP}/release"
 
       - name: GitHub Release
@@ -179,31 +176,71 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.beepboop.outputs.token }}
           GH_REPO: ${{ github.repository }}
-          VERSION: ${{ steps.v.outputs.version }}
-          PRERELEASE: ${{ steps.v.outputs.prerelease }}
-        run: >-
-          gh release create "v${VERSION}" --title "v${VERSION}" --verify-tag --generate-notes
-          --prerelease="${PRERELEASE}" release/cli.mjs release/setup.mjs release/SHA256SUMS
+          ${{ insert }}: ${{ steps.v.outputs }}
+        run: gh release create "v${version}" --title "v${version}" --verify-tag --generate-notes
+          --prerelease="${prerelease}" release/action.mjs release/SHA256SUMS
+
+      - name: Collect publication results
+        if: ${{ always() && steps.release.outcome == 'success' }}
+        id: publications
+        shell: npx @kjanat/actions-shells node {0}
+        env:
+          VERSION: ${{ fromJSON(steps.release.outputs.context).version }}
+          CHANNEL: ${{ steps.v.outputs.channel }}
+          PACKAGES: ${{ steps.package.outputs.packages }}
+          SCOPED_NPM_OK: ${{ steps.npm.outcome == 'success' || steps.npm_registry.outputs.scoped == 'published' }}
+          UNSCOPED_NPM_OK: ${{ steps.npm_unscoped.outcome == 'success' || steps.npm_bootstrap.outcome == 'success' || steps.npm_registry.outputs.unscoped == 'published' }}
+          GITHUB_PACKAGES_OK: ${{ steps.github_packages.outcome == 'success' }}
+          ACTION_RELEASE_OK: ${{ steps.tag.outcome == 'success' && steps.github_release.outcome == 'success' }}
+        run: |
+          import { appendFileSync } from 'node:fs';
+          const { VERSION: version, CHANNEL: channel, PACKAGES, GITHUB_OUTPUT } = process.env;
+          const outcome = (variable) => (process.env[variable] === 'true' ? 'succeeded' : 'failed');
+          const [scoped, unscoped] = PACKAGES ? JSON.parse(PACKAGES) : [];
+
+          const publications = [
+            {
+              id: 'pkg:npm/%40kjanat/actions-shells',
+              manager: 'npm',
+              name: '@kjanat/actions-shells',
+              version,
+              digest: scoped?.integrity,
+              channel,
+              outcome: outcome('SCOPED_NPM_OK'),
+              required: true,
+            },
+            {
+              id: 'pkg:npm/actions-shells',
+              manager: 'npm',
+              name: 'actions-shells',
+              version,
+              digest: unscoped?.integrity,
+              channel,
+              outcome: outcome('UNSCOPED_NPM_OK'),
+              required: true,
+            },
+            {
+              id: 'workflow:github-packages',
+              manager: 'workflow',
+              name: 'github-packages',
+              version,
+              outcome: outcome('GITHUB_PACKAGES_OK'),
+              required: true,
+            },
+            {
+              id: 'workflow:action-release',
+              manager: 'workflow',
+              name: 'action-release',
+              version,
+              outcome: outcome('ACTION_RELEASE_OK'),
+              required: true,
+            },
+          ];
+          appendFileSync(GITHUB_OUTPUT, `json=${JSON.stringify(publications)}\n`);
 
       - name: Report publications
         if: ${{ always() && steps.release.outcome == 'success' }}
         uses: kjanat/beepboop/actions/report@v1
         with:
           execution-id: ${{ steps.release.outputs.execution-id }}
-          publications: |
-            [{"id":"pkg:npm/%40kjanat/actions-shells","manager":"npm","name":"@kjanat/actions-shells",
-              "version":"${{ fromJSON(steps.release.outputs.context).version }}",
-              ${{ steps.package.outputs.integrity && format('"digest":"{0}",', steps.package.outputs.integrity) || '' }}
-              "channel":"${{ steps.v.outputs.channel }}",
-              "outcome":"${{ (steps.npm.outcome == 'success' || steps.npm_registry.outputs.scoped == 'published') && 'succeeded' || 'failed' }}","required":true},
-             {"id":"pkg:npm/actions-shells","manager":"npm","name":"actions-shells",
-              "version":"${{ fromJSON(steps.release.outputs.context).version }}",
-              ${{ steps.package.outputs.unscoped-integrity && format('"digest":"{0}",', steps.package.outputs.unscoped-integrity) || '' }}
-              "channel":"${{ steps.v.outputs.channel }}",
-              "outcome":"${{ (steps.npm_unscoped.outcome == 'success' || steps.npm_bootstrap.outcome == 'success' || steps.npm_registry.outputs.unscoped == 'published') && 'succeeded' || 'failed' }}","required":true},
-             {"id":"workflow:github-packages","manager":"workflow","name":"github-packages",
-              "version":"${{ fromJSON(steps.release.outputs.context).version }}",
-              "outcome":"${{ steps.github_packages.outcome == 'success' && 'succeeded' || 'failed' }}","required":true},
-             {"id":"workflow:action-release","manager":"workflow","name":"action-release",
-              "version":"${{ fromJSON(steps.release.outputs.context).version }}",
-              "outcome":"${{ steps.tag.outcome == 'success' && steps.github_release.outcome == 'success' && 'succeeded' || 'failed' }}","required":true}]
+          publications: ${{ steps.publications.outputs.json }}

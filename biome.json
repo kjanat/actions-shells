@@ -3,7 +3,7 @@
 	"vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true, "defaultBranch": "master" },
 	"files": {
 		"ignoreUnknown": true,
-		"includes": ["**", "!cli.mjs", "!setup.mjs", "!release", "!coverage"]
+		"includes": ["**", "!action.mjs", "!dist", "!release", "!coverage"]
 	},
 	"formatter": { "enabled": false },
 	"linter": {
@@ -11,7 +11,11 @@
 		"domains": { "project": "recommended", "test": "recommended", "types": "recommended" },
 		"rules": {
 			"preset": "recommended",
-			"complexity": { "useLiteralKeys": "off" }
+			"complexity": { "useLiteralKeys": "off" },
+			"style": {
+				"useImportType": { "options": { "style": "separatedType" }, "level": "error" },
+				"useExportType": { "options": { "style": "separatedType" }, "level": "error" }
+			}
 		}
 	},
 	"assist": {

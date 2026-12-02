@@ -1,12 +1,18 @@
 import { resolveRuntime } from '#registry';
 import { resolveCommand } from '#run';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-const cli = path.resolve(import.meta.dirname, '../../cli.mjs');
+const cli = path.resolve(import.meta.dirname, '../../dist/cli.mjs');
 const adapter = resolveRuntime('uv-python');
 const available = adapter && resolveCommand(adapter).resolved;
 let dir: string;
@@ -30,11 +36,16 @@ function run(runtime: string, source: string, args: string[] = []) {
 }
 
 describe.skipIf(!available)('uv Python', () => {
-	it.each(['uv', 'uv-python'])('runs %s and preserves script exits', runtime => {
-		const result = run(runtime, 'print("ok")\nraise SystemExit(23)', ['--no-project']);
-		expect(result.status, result.stderr).toBe(23);
-		expect(result.stdout.trim()).toBe('ok');
-	});
+	it.each(['uv', 'uv-python'])(
+		'runs %s and preserves script exits',
+		runtime => {
+			const result = run(runtime, 'print("ok")\nraise SystemExit(23)', [
+				'--no-project',
+			]);
+			expect(result.status, result.stderr).toBe(23);
+			expect(result.stdout.trim()).toBe('ok');
+		},
+	);
 
 	it.each(
 		[
@@ -42,7 +53,11 @@ describe.skipIf(!available)('uv Python', () => {
 			['uv', ['--python', '3.11']],
 		] as const,
 	)('selects Python through %s', (runtime, args) => {
-		const result = run(runtime, 'import sys\nprint("%s.%s" % sys.version_info[:2])', [...args]);
+		const result = run(
+			runtime,
+			'import sys\nprint("%s.%s" % sys.version_info[:2])',
+			[...args],
+		);
 		expect(result.status, result.stderr).toBe(0);
 		expect(result.stdout.trim()).toBe('3.11');
 	}, 120_000);
@@ -57,13 +72,20 @@ describe.skipIf(!available)('uv Python', () => {
 	}, 120_000);
 
 	it('forwards per-invocation dependencies', () => {
-		const result = run('uv-python', 'import idna\nprint(idna.__version__)', ['--with', 'idna==3.11']);
+		const result = run('uv-python', 'import idna\nprint(idna.__version__)', [
+			'--with',
+			'idna==3.11',
+		]);
 		expect(result.status, result.stderr).toBe(0);
 		expect(result.stdout.trim()).toBe('3.11');
 	}, 120_000);
 
 	it('reports uv readiness for a versioned selector without downloading Python', () => {
-		const result = spawnSync(process.execPath, [cli, 'doctor', 'uv-python3.999'], { encoding: 'utf8' });
+		const result = spawnSync(process.execPath, [
+			cli,
+			'doctor',
+			'uv-python3.999',
+		], { encoding: 'utf8' });
 		expect(result.status, result.stderr).toBe(0);
 		expect(result.stdout).toContain('ready');
 	});

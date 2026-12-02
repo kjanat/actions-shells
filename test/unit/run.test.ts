@@ -1,9 +1,21 @@
+import type { ExecutionSettings } from '#execution-settings';
+import { defaultExecutionSettings } from '#execution-settings';
 import { resolveRuntime } from '#registry';
-import { buildInvocation, resolveCommand, runScript, RuntimeNotFoundError } from '#run';
+import {
+	buildInvocation,
+	resolveCommand,
+	runScript,
+	RuntimeNotFoundError,
+} from '#run';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+
+const commandOverride = (tool: string, command: string): ExecutionSettings => ({
+	...defaultExecutionSettings,
+	tools: { [tool]: { command, args: [] } },
+});
 
 const get = (n: string) => {
 	const a = resolveRuntime(n);
@@ -21,10 +33,11 @@ describe('resolveCommand', () => {
 		};
 		expect(resolveCommand(adapter).resolved).toBe(process.execPath);
 		expect(
-			resolveCommand(get('python3.11'), {
-				PATH: '',
-				ACTIONS_SHELL_PYTHON3_11_COMMAND: process.execPath,
-			}).resolved,
+			resolveCommand(
+				get('python3.11'),
+				{ PATH: '' },
+				commandOverride('python3.11', process.execPath),
+			).resolved,
 		).toBeUndefined();
 	});
 	it('falls back to alternative executables', () => {
@@ -35,7 +48,11 @@ describe('resolveCommand', () => {
 
 	it('honours a command override without trying fallbacks', () => {
 		const lua = get('lua');
-		const r = resolveCommand(lua, { PATH: '', ACTIONS_SHELL_LUA_COMMAND: '/nope/lua' });
+		const r = resolveCommand(
+			lua,
+			{ PATH: '' },
+			commandOverride('lua', '/nope/lua'),
+		);
 		expect(r.command).toBe('/nope/lua');
 		expect(r.resolved).toBeUndefined();
 	});
@@ -43,7 +60,14 @@ describe('resolveCommand', () => {
 
 describe('buildInvocation', () => {
 	it('throws a helpful error for missing runtimes', () => {
-		expect(() => buildInvocation({ adapter: get('julia'), scriptPath: '/x', userArgs: [], env: { PATH: '' } }))
+		expect(() =>
+			buildInvocation({
+				adapter: get('julia'),
+				scriptPath: '/x',
+				userArgs: [],
+				env: { PATH: '' },
+			})
+		)
 			.toThrow(RuntimeNotFoundError);
 	});
 
@@ -56,9 +80,15 @@ describe('buildInvocation', () => {
 				adapter: get('go'),
 				scriptPath: f,
 				userArgs: ['-tags=x'],
-				env: { ...process.env, ACTIONS_SHELL_GO_COMMAND: process.execPath },
+				settings: commandOverride('go', process.execPath),
 			});
-			expect(inv.compile?.args).toEqual(['build', '-tags=x', '-o', inv.compile?.output, `${f}.go`]);
+			expect(inv.compile?.args).toEqual([
+				'build',
+				'-tags=x',
+				'-o',
+				inv.compile?.output,
+				`${f}.go`,
+			]);
 			expect(inv.run.executable).toBe(inv.compile?.output);
 			expect(inv.run.args).toEqual([]);
 		} finally {
@@ -73,7 +103,11 @@ describe('runScript', () => {
 		try {
 			const f = path.join(dir, 'script');
 			writeFileSync(f, 'process.exit(42)');
-			const code = await runScript({ adapter: get('node'), scriptPath: f, userArgs: [] });
+			const code = await runScript({
+				adapter: get('node'),
+				scriptPath: f,
+				userArgs: [],
+			});
 			expect(code).toBe(42);
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
@@ -83,7 +117,9 @@ describe('runScript', () => {
 
 it('preserves the execution status and attempts both cleanup paths after teardown failures', async () => {
 	const dir = mkdtempSync(path.join(os.tmpdir(), 'actions-shell-cleanup-'));
-	const stderr = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+	const stderr = vi.spyOn(process.stderr, 'write').mockImplementation(() =>
+		true
+	);
 	try {
 		const script = path.join(dir, 'step');
 		writeFileSync(script, 'process.exit(42)');
@@ -102,10 +138,16 @@ it('preserves the execution status and attempts both cleanup paths after teardow
 				},
 			}),
 		};
-		expect(await runScript({ adapter, scriptPath: script, userArgs: [] })).toBe(42);
+		expect(await runScript({ adapter, scriptPath: script, userArgs: [] })).toBe(
+			42,
+		);
 		expect(existsSync(`${script}.js`)).toBe(false);
-		expect(stderr).toHaveBeenCalledWith(expect.stringContaining('teardown failed'));
-		expect(stderr).toHaveBeenCalledWith(expect.stringContaining('package cleanup failed'));
+		expect(stderr).toHaveBeenCalledWith(
+			expect.stringContaining('teardown failed'),
+		);
+		expect(stderr).toHaveBeenCalledWith(
+			expect.stringContaining('package cleanup failed'),
+		);
 	} finally {
 		stderr.mockRestore();
 		rmSync(dir, { recursive: true, force: true });

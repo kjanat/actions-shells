@@ -1,7 +1,12 @@
 # actions-shells
 
-[![GitHub release](https://img.shields.io/github/v/release/kjanat/actions-shells?logo=github&logoColor=white&label=release&labelColor=181717&color=black)](https://github.com/kjanat/actions-shells/releases/latest)
-[![NPM](https://img.shields.io/npm/v/@kjanat/actions-shells?logo=npm&labelColor=CB3837&color=black)](https://npm.im/@kjanat/actions-shells)
+[![GitHub release](https://img.shields.io/github/v/release/kjanat/actions-shells?logo=github&logoColor=white&label=release&labelColor=181717&color=black)][release]
+[![actions-shells on npm](https://img.shields.io/npm/v/actions-shells?logo=npm&label=actions-shells&labelColor=CB3837&color=black)][npm-unscoped]
+[![@kjanat/actions-shells on npm](https://img.shields.io/npm/v/@kjanat/actions-shells?logo=npm&label=%40kjanat%2Factions-shells&labelColor=CB3837&color=black)][npm-scoped]
+
+[release]: https://github.com/kjanat/actions-shells/releases/latest
+[npm-unscoped]: https://npm.im/actions-shells
+[npm-scoped]: https://npm.im/@kjanat/actions-shells
 
 **More shells for `run:`.**
 
@@ -91,37 +96,38 @@ process.exitCode = await runScript({ adapter, scriptPath: './script.sh', userArg
 
 See the [runtime guides](docs/README.md) for examples, arguments, and prerequisites for each supported shell.
 
-| `shell:`                                    | Runs                                          | Setup                                                                                    | Notes                                                                                                   |
-| ------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `actions-shell pwsh {0}`                    | `pwsh -NoLogo -NoProfile -NonInteractive`     | PowerShell 7.4+                                                                          | Sets error preferences at invocation time; stops on PowerShell errors and failed native commands.       |
-| `actions-shell msvc {0}`                    | Visual Studio Developer PowerShell            | Visual Studio C++ tools and PowerShell 7.4+                                              | Alias for `vs-pwsh`. Windows only.                                                                      |
-| `actions-shell vs-cmd {0}`                  | Visual Studio Developer Command Prompt        | Visual Studio C++ tools                                                                  | Windows batch syntax.                                                                                   |
-| `actions-shell bash {0}`                    | `bash --noprofile --norc -euo pipefail`       | Bash on the runner                                                                       | Stops on unhandled failures, unset variables and failing pipelines. Pass `+u` to allow unset variables. |
-| `actions-shell msys2 {0}`                   | `msys2` shell helper                          | [MSYS2 setup](#msys2)                                                                    | Windows only. Keeps the environment selected by setup-msys2.                                            |
-| `actions-shell rust-script {0}`             | [rust-script]                                 | [Rust and script tools](#rust-and-script-tools)                                          | Bare statements, `fn main()`, and embedded Cargo manifests. rust-script caches compiled artifacts.      |
-| `actions-shell cross --target <triple> {0}` | `rust-script --package` + `cross run`         | [Cross guide](https://github.com/kjanat/actions-shells/blob/master/docs/cross.md)        | Inline Rust on another target. Linux host and local Docker or Podman required. Available since v0.2.0.  |
-| `actions-shell cargo-script {0}`            | `cargo +nightly -Zscript`                     | [Nightly Rust](#rust-and-script-tools)                                                   | Requires `fn main()`.                                                                                   |
-| `actions-shell rust {0}`                    | alias for `rust-script`                       | [Rust and script tools](#rust-and-script-tools)                                          | Pin `rust-script` when the exact backend matters.                                                       |
-| `actions-shell go {0}`                      | `go build` + exec                             | mise `go`, or [setup-go@v7](https://github.com/actions/setup-go)                         | `package main` + `func main()`. Direct execution preserves `os.Exit(n)`.                                |
-| `actions-shell deno {0}`                    | `deno run --allow-all --ext=ts`               | mise `deno`, or [setup-deno@v2](https://github.com/denoland/setup-deno)                  | TypeScript with all permissions enabled by the adapter.                                                 |
-| `actions-shell bun {0}`                     | `bun run`                                     | mise `bun`, or [setup-bun@v2](https://github.com/oven-sh/setup-bun)                      | TypeScript; input gets a `.ts` extension.                                                               |
-| `actions-shell node {0}`                    | `node`                                        | mise `node`, or [setup-node@v7](https://github.com/actions/setup-node)                   | JavaScript. Node.js selects the module type.                                                            |
-| `actions-shell kotlin {0}`                  | `kotlinc -script`                             | [mise: Java + Kotlin](#runtime-setup)                                                    | Requires a JDK as well as Kotlin. `.main.kts` supports `@file:DependsOn`.                               |
-| `actions-shell swift {0}`                   | `swift`                                       | Swift supplied by a macOS runner, or [mise Swift](https://mise.jdx.dev/lang/swift.html)  | Top-level code. CI exercises the macOS runner's installed Swift.                                        |
-| `actions-shell csharp {0}`                  | `dotnet run file.cs`                          | mise `dotnet`, or [setup-dotnet@v6](https://github.com/actions/setup-dotnet), SDK 10+    | Top-level statements and `#:package` directives.                                                        |
-| `actions-shell fsharp {0}`                  | `dotnet fsi`                                  | mise `dotnet`, or [setup-dotnet@v6](https://github.com/actions/setup-dotnet)             | F# scripts.                                                                                             |
-| `actions-shell python {0}`                  | `python3` / `python`                          | mise `python`, or [setup-python@v7](https://github.com/actions/setup-python)             | GitHub also has a built-in `python` shell.                                                              |
-| `actions-shell py3.11 {0}`                  | `python3.11` / matching `python3` or `python` | [setup-python@v7](https://github.com/actions/setup-python) with `python-version: "3.11"` | Also `python3.11`; accepts any `3.MINOR` selector and refuses other interpreter versions.               |
-| `actions-shell uv-python {0}`               | `uv run`                                      | mise `uv`, or [setup-uv](https://github.com/astral-sh/setup-uv)                          | Alias `uv`; supports inline dependencies, `--with`, `--python 3.11`, and `--no-project`.                |
-| `actions-shell uv-python3.11 {0}`           | `uv run --python 3.11`                        | Same as above                                                                            | Any `3.MINOR` selector; uv can download the requested Python.                                           |
-| `actions-shell ruby {0}`                    | `ruby`                                        | [setup-ruby@v1](https://github.com/ruby/setup-ruby), or mise `ruby`                      | setup-ruby provides prebuilt Rubies and Bundler caching.                                                |
-| `actions-shell perl {0}`                    | `perl`                                        | [actions-setup-perl@v1](https://github.com/shogo82148/actions-setup-perl)                | Includes Windows support; mise `perl` is another option on supported platforms.                         |
-| `actions-shell php {0}`                     | `php`                                         | [setup-php@v2](https://github.com/shivammathur/setup-php)                                | Handles PHP extensions and configuration. Start the script with `<?php`.                                |
-| `actions-shell lua {0}`                     | `lua` / `lua5.4` / `luajit`                   | [mise: Lua](#runtime-setup)                                                              | CI tests Lua on Linux and macOS.                                                                        |
-| `actions-shell julia {0}`                   | `julia`                                       | [setup-julia@v3](https://github.com/julia-actions/setup-julia), or mise `julia`          | Julia scripts.                                                                                          |
-| `actions-shell r {0}`                       | `Rscript`                                     | [r-lib/actions/setup-r@v2](https://github.com/r-lib/actions/tree/v2/setup-r)             | Use the R community's setup action for R versions and package-repository configuration.                 |
+| `shell:`                                    | Aliases           | Runs                                         | Setup                                                                                    | Notes                                                                                                   |
+| ------------------------------------------- | ----------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `actions-shell bash {0}`                    |                   | `bash --noprofile --norc -euo pipefail`      | Bash on the runner                                                                       | Stops on unhandled failures, unset variables and failing pipelines. Pass `+u` to allow unset variables. |
+| `actions-shell bun {0}`                     | `ts`/`typescript` | `bun run`                                    | mise `bun`, or [setup-bun@v2](https://github.com/oven-sh/setup-bun)                      | TypeScript; input gets a `.ts` extension.                                                               |
+| `actions-shell cargo-script {0}`            |                   | `cargo +nightly -Zscript`                    | [Nightly Rust](#rust-and-script-tools)                                                   | Requires `fn main()`.                                                                                   |
+| `actions-shell cross --target <triple> {0}` |                   | `rust-script --package` + `cross run`        | [Cross guide](https://github.com/kjanat/actions-shells/blob/master/docs/cross.md)        | Inline Rust on another target. Linux host and local Docker or Podman required. Available since v0.2.0.  |
+| `actions-shell csharp {0}`                  | `cs`              | `dotnet run file.cs`                         | mise `dotnet`, or [setup-dotnet@v6](https://github.com/actions/setup-dotnet), SDK 10+    | Top-level statements and `#:package` directives.                                                        |
+| `actions-shell deno {0}`                    | `ts`/`typescript` | `deno run --allow-all --ext=ts`              | mise `deno`, or [setup-deno@v2](https://github.com/denoland/setup-deno)                  | TypeScript with all permissions enabled by the adapter.                                                 |
+| `actions-shell fsharp {0}`                  | `fs`              | `dotnet fsi`                                 | mise `dotnet`, or [setup-dotnet@v6](https://github.com/actions/setup-dotnet)             | F# scripts.                                                                                             |
+| `actions-shell go {0}`                      | `golang`          | `go build` + exec                            | mise `go`, or [setup-go@v7](https://github.com/actions/setup-go)                         | `package main` + `func main()`. Direct execution preserves `os.Exit(n)`.                                |
+| `actions-shell julia {0}`                   | `jl`              | `julia`                                      | [setup-julia@v3](https://github.com/julia-actions/setup-julia), or mise `julia`          | Julia scripts.                                                                                          |
+| `actions-shell kotlin {0}`                  | `kt`/`kts`        | `kotlinc -script`                            | [mise: Java + Kotlin](#runtime-setup)                                                    | Requires a JDK as well as Kotlin. `.main.kts` supports `@file:DependsOn`.                               |
+| `actions-shell lua {0}`                     |                   | `lua` / `lua5.4` / `luajit`                  | [mise: Lua](#runtime-setup)                                                              | CI tests Lua on Linux and macOS.                                                                        |
+| `actions-shell msvc {0}`                    |                   | Visual Studio Developer PowerShell           | Visual Studio C++ tools and PowerShell 7.4+                                              | Alias for `vs-pwsh`. Windows only.                                                                      |
+| `actions-shell msys2 {0}`                   |                   | `msys2` shell helper                         | [MSYS2 setup](#msys2)                                                                    | Windows only. Keeps the environment selected by setup-msys2.                                            |
+| `actions-shell node {0}`                    | `js`/`javascript` | `node`                                       | mise `node`, or [setup-node@v7](https://github.com/actions/setup-node)                   | JavaScript. Node.js selects the module type.                                                            |
+| `actions-shell perl {0}`                    | `pl`              | `perl`                                       | [actions-setup-perl@v1](https://github.com/shogo82148/actions-setup-perl)                | Includes Windows support; mise `perl` is another option on supported platforms.                         |
+| `actions-shell php {0}`                     |                   | `php`                                        | [setup-php@v2](https://github.com/shivammathur/setup-php)                                | Handles PHP extensions and configuration. Start the script with `<?php`.                                |
+| `actions-shell pwsh {0}`                    |                   | `pwsh -NoLogo -NoProfile -NonInteractive`    | PowerShell 7.4+                                                                          | Sets error preferences at invocation time; stops on PowerShell errors and failed native commands.       |
+| `actions-shell py3.x {0}`                   |                   | `python3.x` / matching `python3` or `python` | [setup-python@v7](https://github.com/actions/setup-python) with `python-version: "3.11"` | Also `python3.11`; accepts any `3.MINOR` selector and refuses other interpreter versions.               |
+| `actions-shell python {0}`                  | `py`              | `python3` / `python`                         | mise `python`, or [setup-python@v7](https://github.com/actions/setup-python)             | GitHub also has a built-in `python` shell.                                                              |
+| `actions-shell r {0}`                       | `rscript`         | `Rscript`                                    | [r-lib/actions/setup-r@v2](https://github.com/r-lib/actions/tree/v2/setup-r)             | Use the R community's setup action for R versions and package-repository configuration.                 |
+| `actions-shell ruby {0}`                    | `rb`              | `ruby`                                       | [setup-ruby@v1](https://github.com/ruby/setup-ruby), or mise `ruby`                      | setup-ruby provides prebuilt Rubies and Bundler caching.                                                |
+| `actions-shell rust {0}`                    |                   | alias for `rust-script`                      | [Rust and script tools](#rust-and-script-tools)                                          | Pin `rust-script` when the exact backend matters.                                                       |
+| `actions-shell rust-script {0}`             | `rust`            | [rust-script]                                | [Rust and script tools](#rust-and-script-tools)                                          | Bare statements, `fn main()`, and embedded Cargo manifests. rust-script caches compiled artifacts.      |
+| `actions-shell swift {0}`                   |                   | `swift`                                      | Swift supplied by a macOS runner, or [mise Swift](https://mise.jdx.dev/lang/swift.html)  | Top-level code. CI exercises the macOS runner's installed Swift.                                        |
+| `actions-shell uv-python {0}`               | `uv`              | `uv run`                                     | mise `uv`, or [setup-uv](https://github.com/astral-sh/setup-uv)                          | Alias `uv`; supports inline dependencies, `--with`, `--python 3.11`, and `--no-project`.                |
+| `actions-shell uv-python3.11 {0}`           | `uv-py3.11`       | `uv run --python 3.11`                       | Same as above                                                                            | Any `3.MINOR` selector; uv can download the requested Python.                                           |
+| `actions-shell vs-cmd {0}`                  |                   | Visual Studio Developer Command Prompt       | Visual Studio C++ tools                                                                  | Windows batch syntax.                                                                                   |
+| `actions-shell vs-pwsh {0}`                 | `msvc`/`msvs`     | Visual Studio Developer PowerShell           | Visual Studio C++ tools and PowerShell 7.4+                                              | Windows only. Supports `--host-arch` and `--arch`.                                                      |
 
-Aliases: `rust`→rust-script, `js`/`javascript`→node, `ts`/`typescript`→deno, `cs`→csharp, `fs`→fsharp, `kt`/`kts`→kotlin, `rb`→ruby, `pl`→perl, `jl`→julia, `py`→python, `uv`→uv-python, `rscript`→r.
+The `ts` and `typescript` aliases use Deno when it is available and fall back to Bun when only Bun is available.
 
 `actions-shell list` prints this table from the binary itself.
 
@@ -159,11 +165,21 @@ For workflow-only configuration, the same action accepts `mise_toml`. This is th
 ```yaml
 - uses: jdx/mise-action@v5
   with:
+    # write toml file during the step, or use a preset file in the repo
     mise_toml: |
       [tools]
-      java = "21"
-      kotlin = "2.4.21"
-      lua = "5.4"
+      java        = "21"
+      kotlin      = "2.4.21"
+      lua         = "5.4"
+      rust-script = "0.36.0"
+
+      [tool_alias]
+      rust-script = "cargo:rust-script"
+
+    # OR with a preset mise.toml or .tool-versions file in the repo
+    install_args: >-
+      java kotlin cargo:rust-script
+      ${{ case(runner.os != 'Windows', 'lua', '') }}
 ```
 
 Kotlin needs both `java` and `kotlinc` on `PATH`. The macOS CI job uses the Swift toolchain already installed on the runner. Use mise's Swift support when you need a selected Swift version. Check each mise backend's platform support when building a Windows matrix; the repository currently tests Lua on Linux/macOS and Swift on macOS.
@@ -227,7 +243,7 @@ Runtime flags go between the runtime name and `{0}`, exactly as GitHub's `comman
 | Output    | Meaning                                                         |
 | --------- | --------------------------------------------------------------- |
 | `bin-dir` | Directory holding the `actions-shell` shim (already on `PATH`). |
-| `cli`     | Absolute path to the bundled `cli.mjs`.                         |
+| `cli`     | Absolute path to `action.mjs`, which also runs the CLI.         |
 | `version` | Installed version.                                              |
 
 ### Introspection
@@ -278,7 +294,7 @@ $ actions-shell doctor          # every runtime, exit 0; prints "n/18 runtimes r
 ```console
 actions-shell rust-script hello
 actions-shell go ./script
-node cli.mjs deno ./script      # without the shim
+node action.mjs deno ./script   # without the shim
 ```
 
 Nothing depends on `GITHUB_*` variables, which is also how the test-suite works.
@@ -326,10 +342,10 @@ For an all-MSYS2 job, set `defaults.run.shell: msys2 {0}` at the job level. Keep
 - `vX.Y.Z` — immutable release tags.
 - `vX.Y`, `vX` — floating tags moved to the newest matching release.
 - `master` — source only. **Not usable as `uses:`** (there is nothing built there).
-- Every release ships `cli.mjs`, `setup.mjs` and `action.yml` with [build provenance attestations](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations) and a `SHA256SUMS` file:
+- Every release ships `action.mjs` and `action.yml` with [build provenance attestations](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations) and a `SHA256SUMS` file:
 
   ```console
-  gh attestation verify cli.mjs --repo kjanat/actions-shells
+  gh attestation verify action.mjs --repo kjanat/actions-shells
   ```
 
 ## Why not…

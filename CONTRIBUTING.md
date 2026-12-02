@@ -2,19 +2,19 @@
 
 ## Layout
 
-- `src/` — TypeScript sources. `cli.ts` is the `actions-shell` executable, `setup.ts` the GitHub Action entry point. Runtime adapters live in `src/runtimes/index.ts`.
-- `test/unit` — no runtimes needed. `test/integration` — spawns the built `cli.mjs` against every runtime it can find on `PATH` and skips the rest.
-- `tsdown.config.ts` — bundles `cli.mjs` and `setup.mjs` into the repo root (git-ignored).
+- `src/` — TypeScript sources. `cli.ts` is the `actions-shell` executable and the GitHub Action entry point, and `setup.ts` the npm `setup-actions-shells` executable. Each runtime adapter has its own file under `src/runtimes/`, with registration in `src/runtimes/index.ts`.
+- `test/unit` — no runtimes needed. `test/integration` — spawns the built `dist/cli.mjs` against every runtime it can find on `PATH` and skips the rest.
+- `tsdown.config.ts` — builds the npm package into `dist` and the GitHub Action into one `action.mjs` next to `action.yml`. Each bundle starts with the `/*! */` header of its entry file.
 
 ```sh
 pnpm install
 pnpm check # lint + typecheck + build + tests
-pnpm build && node cli.mjs doctor
+pnpm build && node dist/cli.mjs doctor
 ```
 
 ## Adding a runtime
 
-Add one entry to `adapters` in `src/runtimes/index.ts`:
+Add a runtime adapter file under `src/runtimes/` and register it in `adapters` in `src/runtimes/index.ts`.
 
 - `input`: `{ kind: "file" }` when the runtime accepts an extensionless path, or `{ kind: "file", extension: ".ext" }` when it needs one (a sibling file is created next to GitHub's temp file and removed afterwards).
 - `args(path, userArgs)`: put `userArgs` before the path so `shell: actions-shell x --flag {0}` works.
@@ -29,9 +29,9 @@ The Cross adapter delegates script preparation to rust-script. Its container tes
 ## Branching and releases
 
 - Source lives on `master`. Built files are never committed there.
-- Release tags `vX.Y.Z` point to distribution commits containing `README.md`, `LICENSE`, `action.yml`, `cli.mjs`, `setup.mjs`, and `SHA256SUMS`. The release workflow refuses to overwrite these tags. Enable **Settings → Tags → Tag protection** (or immutable releases) on the repository so they cannot be moved by hand either.
+- Release tags `vX.Y.Z` point to distribution commits containing `README.md`, `LICENSE`, `action.yml`, `action.mjs`, and `SHA256SUMS`. The release workflow refuses to overwrite these tags. Enable **Settings → Tags → Tag protection** (or immutable releases) on the repository so they cannot be moved by hand either.
 - `vX.Y` and `vX` are floating and force-moved to the newest matching release.
-- Start a release with `bunx @kjanat/beepboop release <version>`. The workflow builds the source commit selected by Beepboop, publishes both npm packages at the same version, and publishes the scoped package to GitHub Packages. The GitHub Release attaches `cli.mjs`, `setup.mjs`, and `SHA256SUMS`. GitHub serves the Action archive from the distribution tag.
+- Start a release with `bunx @kjanat/beepboop release <version>`. The workflow builds the source commit selected by Beepboop, publishes both npm packages at the same version, and publishes the scoped package to GitHub Packages. The GitHub Release attaches `action.mjs` and `SHA256SUMS`. GitHub serves the Action archive from the distribution tag.
 - The first `actions-shells` publication uses the existing Beepboop bootstrap credential, which must be allowed to create the npm package. Once the package exists, configure its npm trusted publisher for later releases with `npm trust github actions-shells --repo kjanat/actions-shells --file release.yml --allow-publish`.
 - Beepboop checks the bootstrap grant before dispatch while the stream declares it. When retiring the grant after trusted publishing is configured, remove the stream's credential declaration and the workflow's first-publication steps together.
 - `@master` is not usable as an action ref (no built files). Consumers use `@v1`, `@v1.2`, `@v1.2.3` or a commit SHA of a release tag.

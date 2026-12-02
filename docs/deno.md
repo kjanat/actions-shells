@@ -14,7 +14,7 @@ Install `actions-shell` as described in [runtime setup](../README.md#runtime-set
 
 ## Invocation and aliases
 
-`actions-shell deno {0}` runs `deno run --allow-all --ext=ts <step-file>`. The aliases `ts` and `typescript` use this adapter. `--ext=ts` tells Deno to interpret the extensionless step file as TypeScript. The adapter passes the original file unchanged and preserves Deno's exit status.
+`actions-shell deno {0}` runs `deno run --allow-all --ext=ts <step-file>`. The aliases `ts` and `typescript` prefer Deno and fall back to [Bun](./bun.md) when only Bun is available. `--ext=ts` tells Deno to interpret the extensionless step file as TypeScript. The adapter passes the original file unchanged and preserves Deno's exit status.
 
 The default invocation grants all Deno permissions through `--allow-all`. Treat the step body as code with access to the runner and its environment.
 

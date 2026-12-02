@@ -1,11 +1,10 @@
-node_modules/
 # Build output is never tracked on the source branch.
-/cli.mjs
-/index.d.mts
-/index.mjs
-/setup.mjs
-/*.mjs.map
-/dist/actions-shells/
-/release/
-coverage/
 .vitest/
+/action.mjs
+/dist/
+/release/
+bun.lock
+coverage/
+node_modules/
+package-lock.json
+/packages/actions-shells/README.md

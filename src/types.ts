@@ -1,3 +1,5 @@
+import type { ExecutionSettings } from '#execution-settings';
+
 /**
  * How a runtime wants to receive the script GitHub hands us as `{0}`.
  *
@@ -6,7 +8,11 @@
  *   (hardlink, falling back to copy) and passed instead.
  * - `stdin`: the file is streamed to the runtime's stdin.
  */
-export type InputSpec = { kind: 'file'; extension?: string; description?: string } | { kind: 'stdin' };
+export type InputSpec = {
+	kind: 'file';
+	extension?: string;
+	description?: string;
+} | { kind: 'stdin' };
 
 export interface RuntimeTool {
 	/** Tool id used in diagnostics and executable overrides. */
@@ -47,27 +53,51 @@ export interface RuntimePreparation {
 
 export interface PreparationContext {
 	env: NodeJS.ProcessEnv;
-	resolve(tool: RuntimeTool): { executable: string; extraArgs: string[] };
+	settings: ExecutionSettings;
+	resolve(tool: RuntimeTool): {
+		executable: string;
+		extraArgs: string[];
+	};
 }
 
 export interface RuntimeAdapter extends RuntimeTool {
+	readonly aliases?: readonly string[];
 	readonly input: InputSpec;
 	readonly platforms?: readonly NodeJS.Platform[];
 	readonly exampleArgs?: readonly string[];
+
 	/** Pass the runtime's raw command line directly on Windows. */
 	readonly windowsVerbatimArguments?: boolean;
+
 	/** Check readiness that cannot be inferred from the executable's version. */
-	check?(args: readonly string[], env: NodeJS.ProcessEnv): void;
+	check?(
+		args: readonly string[],
+		env: NodeJS.ProcessEnv,
+		settings: ExecutionSettings,
+	): void;
+
 	/** Tools checked by doctor and resolved before preparing input. */
-	requirements?(env: NodeJS.ProcessEnv): readonly RuntimeTool[];
+	requirements?(
+		env: NodeJS.ProcessEnv,
+	): readonly RuntimeTool[];
+
 	/** Prepare input and commands that must succeed before the runtime starts. */
-	prepare?(path: string, userArgs: readonly string[], context: PreparationContext): RuntimePreparation;
+	prepare?(
+		path: string,
+		userArgs: readonly string[],
+		context: PreparationContext,
+	): RuntimePreparation;
+
 	/**
 	 * Build the argv (excluding argv[0]).
 	 * `path` is the prepared script path, or `"-"` for stdin runtimes.
 	 * `userArgs` are extra arguments the workflow placed before `{0}`.
 	 */
-	args(path: string, userArgs: readonly string[]): string[];
+	args(
+		path: string,
+		userArgs: readonly string[],
+	): string[];
+
 	/**
 	 * Optional compile stage, for runtimes whose "run" front-end mangles exit codes
 	 * (e.g. `go run` always exits 1 and prints "exit status N"). When present, the
@@ -75,7 +105,14 @@ export interface RuntimeAdapter extends RuntimeTool {
 	 * `compile(...).output` is executed directly with `userArgs` ignored (they were
 	 * consumed by the compile step).
 	 */
-	compile?(path: string, userArgs: readonly string[]): { args: string[]; output: string };
+	compile?(
+		path: string,
+		userArgs: readonly string[],
+	): {
+		args: string[];
+		output: string;
+	};
+
 	/** Free-form caveats shown by `describe`. */
 	readonly notes?: string;
 }

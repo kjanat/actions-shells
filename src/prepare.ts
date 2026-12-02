@@ -18,8 +18,13 @@ export interface PreparedSource {
  * diagnostics stay recognisable (`.../abc123.rs:3:5`) and the file lives in the
  * same writable, per-job temp directory.
  */
-export function prepareSource(original: string, input: InputSpec): PreparedSource {
-	if (input.kind === 'stdin') return { path: '-', original, created: false, useStdin: true };
+export function prepareSource(
+	original: string,
+	input: InputSpec,
+): PreparedSource {
+	if (input.kind === 'stdin') {
+		return { path: '-', original, created: false, useStdin: true };
+	}
 	if (input.extension === undefined || original.endsWith(input.extension)) {
 		return { path: original, original, created: false, useStdin: false };
 	}
@@ -32,12 +37,8 @@ export function prepareSource(original: string, input: InputSpec): PreparedSourc
 	return { path: target, original, created: true, useStdin: false };
 }
 
-export function cleanupSource(
-	prepared: PreparedSource,
-	env: NodeJS.ProcessEnv = process.env,
-): void {
-	if (!prepared.created) return;
-	if (env.ACTIONS_SHELL_KEEP === '1' || env.ACTIONS_SHELL_KEEP === 'true') return;
+export function cleanupSource(prepared: PreparedSource, keep: boolean): void {
+	if (!prepared.created || keep) return;
 	try {
 		rmSync(prepared.path, { force: true });
 	} catch {

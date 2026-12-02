@@ -1,0 +1,69 @@
+import type { ExecutionSettings, ToolOverride } from '#execution-settings';
+import { envKey } from '#registry';
+import type { RuntimeTool } from '#types';
+import { flag, readFlags } from 'dreamcli';
+
+const executionSettingsEnvPrefix = 'ACTIONS_SHELL_';
+
+export function splitShellWords(input: string): string[] {
+	const words: string[] = [];
+	let word = '';
+	let quote: '"' | "'" | null = null;
+	let started = false;
+	for (const character of input) {
+		if (quote) {
+			if (character === quote) quote = null;
+			else word += character;
+		} else if (character === '"' || character === "'") {
+			quote = character;
+			started = true;
+		} else if (/\s/.test(character)) {
+			if (started || word) words.push(word);
+			word = '';
+			started = false;
+		} else {
+			word += character;
+		}
+	}
+	if (started || word) words.push(word);
+	return words;
+}
+
+const shellWords = flag.custom((raw: unknown): string[] => {
+	if (typeof raw !== 'string') {
+		throw new Error('Expected shell words, such as --flag "two words"');
+	}
+	return splitShellWords(raw);
+});
+
+async function readToolOverride(
+	tool: RuntimeTool,
+	env: NodeJS.ProcessEnv,
+): Promise<ToolOverride> {
+	const key = envKey(tool.name);
+	const { command, args } = await readFlags(
+		{
+			command: flag.string().env(`${key}_COMMAND`),
+			args: shellWords.env(`${key}_ARGS`),
+		},
+		{ argv: [], env, envPrefix: executionSettingsEnvPrefix },
+	);
+	return { command: command?.trim() || undefined, args: args ?? [] };
+}
+
+export async function readExecutionSettings(
+	tools: readonly RuntimeTool[],
+	env: NodeJS.ProcessEnv = process.env,
+): Promise<ExecutionSettings> {
+	const { debug, keep } = await readFlags(
+		{ debug: flag.boolean().env('DEBUG'), keep: flag.boolean().env('KEEP') },
+		{ argv: [], env, envPrefix: executionSettingsEnvPrefix },
+	);
+	const toolsByName = new Map(tools.map((tool) => [tool.name, tool]));
+	const overrides = await Promise.all(
+		[...toolsByName.values()].map(async (tool) =>
+			[tool.name, await readToolOverride(tool, env)] as const
+		),
+	);
+	return { debug, keep, tools: Object.fromEntries(overrides) };
+}

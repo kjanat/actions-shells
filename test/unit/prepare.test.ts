@@ -1,5 +1,11 @@
 import { cleanupSource, prepareSource } from '#prepare';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+	existsSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -15,7 +21,12 @@ describe('prepareSource', () => {
 		const f = path.join(dir, 'abc');
 		writeFileSync(f, 'x');
 		const p = prepareSource(f, { kind: 'file' });
-		expect(p).toEqual({ path: f, original: f, created: false, useStdin: false });
+		expect(p).toEqual({
+			path: f,
+			original: f,
+			created: false,
+			useStdin: false,
+		});
 	});
 
 	it('creates a sibling with the required extension and cleans it up', () => {
@@ -25,16 +36,16 @@ describe('prepareSource', () => {
 		expect(p.path).toBe(`${f}.go`);
 		expect(p.created).toBe(true);
 		expect(readFileSync(p.path, 'utf8')).toBe('package main');
-		cleanupSource(p, {});
+		cleanupSource(p, false);
 		expect(existsSync(p.path)).toBe(false);
 		expect(existsSync(f)).toBe(true);
 	});
 
-	it('keeps the sibling when ACTIONS_SHELL_KEEP=1', () => {
+	it('keeps the sibling when keep is set', () => {
 		const f = path.join(dir, 'abc');
 		writeFileSync(f, '');
 		const p = prepareSource(f, { kind: 'file', extension: '.rs' });
-		cleanupSource(p, { ACTIONS_SHELL_KEEP: '1' });
+		cleanupSource(p, true);
 		expect(existsSync(p.path)).toBe(true);
 	});
 
