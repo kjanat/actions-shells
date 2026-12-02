@@ -10,6 +10,14 @@ Changes are grouped by release, newest first. Release dates use UTC.
 - Run scripts programmatically with the Node.js API exported by `@kjanat/actions-shells`.
   - Pass command and argument overrides, `debug` and `keep` to `runScript` through its `settings` option; the API does not read `ACTIONS_SHELL_*` environment variables.
 
+### Changed
+
+- **Breaking:** The Action runs a single `action.mjs` bundle. Releases ship `action.mjs` in place of `cli.mjs` and `setup.mjs`, and the `cli` output and `ACTIONS_SHELL_CLI` point at `action.mjs`.
+- **Breaking:** The npm packages ship their files under `dist/` and expose `.`, `./cli` and `./package.json` through `exports`. Imports of `@kjanat/actions-shells/cli.mjs` or `@kjanat/actions-shells/setup.mjs` stop resolving.
+- **Breaking:** `actions-shell` without a command and `setup-actions-shells` install the shims and require `INPUT_RUNTIMES` or `--runtimes`. Without either, they exit with code 2 and install nothing. Pass `--runtimes ''` to install without readiness checks.
+- **Breaking:** `ACTIONS_SHELL_DEBUG`, `ACTIONS_SHELL_KEEP` and the `doctor` input accept `true`/`false`, `1`/`0` and `yes`/`no`. Any other value stops the command with exit code 2 before the script runs.
+- **Breaking:** An `ACTIONS_SHELL_<RUNTIME>_ARGS` value with an unterminated quote stops the command with exit code 2 before the script runs.
+
 ## [0.3.0] - 2026-12-01
 
 ### Added
