@@ -311,6 +311,19 @@ describe('introspection', () => {
 		expect(runCli(['doctor', 'node']).status).toBe(0);
 		expect(runCli(['doctor', 'julia'], { PATH: '' }).status).toBe(1);
 	});
+
+	it('applies command overrides to a versioned runtime named after the command', () => {
+		const missingPython = path.join(dir, 'missing-python');
+		const result = runCli(['doctor', 'py3.11', '--json'], {
+			ACTIONS_SHELL_PYTHON3_11_COMMAND: missingPython,
+		});
+		expect(result.status, result.stderr).toBe(1);
+		expect(JSON.parse(result.stdout)).toMatchObject({
+			runtime: 'python3.11',
+			command: missingPython,
+			status: 'missing',
+		});
+	});
 });
 
 it.skipIf(process.platform !== 'win32')(

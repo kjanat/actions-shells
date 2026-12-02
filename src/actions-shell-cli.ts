@@ -36,7 +36,12 @@ export async function runActionsShellCli(
 	) {
 		runtimeAdaptersByCommandName.set(selector, versionedRuntime);
 	}
-	const runtimes = [...runtimeAdaptersByCommandName.values()];
+	const runtimes = [
+		...runtimeAdaptersByCommandName.values(),
+		...commandLineArguments.flatMap((argument) =>
+			resolveRuntime(argument) ?? []
+		),
+	];
 	const executionSettings =
 		await readExecutionSettingsKeepingTheValidationError([
 			...runtimes,
