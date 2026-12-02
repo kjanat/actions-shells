@@ -7,7 +7,7 @@ on:
 
 permissions: { contents: read }
 concurrency: { group: 'ci-${{ github.ref }}', cancel-in-progress: true }
-defaults: { run: { shell: 'npx @kjanat/actions-shells bash {0}' } }
+defaults: { run: { shell: 'pnpx @kjanat/actions-shells bash {0}' } }
 
 jobs:
   check:

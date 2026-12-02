@@ -17,7 +17,7 @@ on:
 
 permissions: { contents: write, id-token: write, attestations: write, packages: write }
 concurrency: { group: release, cancel-in-progress: false }
-defaults: { run: { shell: 'npx @kjanat/actions-shells bash {0}' } }
+defaults: { run: { shell: 'pnpx @kjanat/actions-shells bash {0}' } }
 
 jobs:
   release:
@@ -44,18 +44,17 @@ jobs:
       - name: Release metadata
         id: v
         env:
-          SOURCE_SHA: ${{ fromJSON(steps.release.outputs.context).sourceSha }}
-          VERSION: ${{ fromJSON(steps.release.outputs.context).version }}
+          ${{ insert }}: ${{ fromJSON(steps.release.outputs.context || '{}') }}
         run: |
-          if [[ "${GITHUB_WORKFLOW_SHA}" != "${SOURCE_SHA}" ]]; then
-            printf 'The workflow commit %s does not match the approved source %s.\n' "${GITHUB_WORKFLOW_SHA}" "${SOURCE_SHA}" >&2
+          if [[ "${GITHUB_WORKFLOW_SHA}" != "${sourceSha}" ]]; then
+            printf 'The workflow commit %s does not match the approved source %s.\n' "${GITHUB_WORKFLOW_SHA}" "${sourceSha}" >&2
             exit 1
           fi
-          echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
-          [[ "${VERSION}" == *-* ]] && prerelease=true || prerelease=false
-          echo "prerelease=${prerelease}" >> "${GITHUB_OUTPUT}"
+          echo "version=${version}" | tee -a "${GITHUB_OUTPUT}"
+          [[ "${version}" == *-* ]] && prerelease=true || prerelease=false
+          echo "prerelease=${prerelease}" | tee -a "${GITHUB_OUTPUT}"
           [[ "${prerelease}" == true ]] && channel=next || channel=latest
-          echo "channel=${channel}" >> "${GITHUB_OUTPUT}"
+          echo "channel=${channel}" | tee -a "${GITHUB_OUTPUT}"
 
       - uses: $/.github/actions/build-release
         id: package
@@ -63,20 +62,20 @@ jobs:
       - name: Check existing npm publications
         id: npm_registry
         working-directory: ${{ runner.temp }}
-        shell: npx @kjanat/actions-shells node {0}
+        shell: pnpx @kjanat/actions-shells node {0}
         env:
           ${{ insert }}: ${{ steps.v.outputs }}
-          PACKAGES: ${{ steps.package.outputs.packages }}
+          ${{ insert }}: ${{ steps.package.outputs }}
         run: |
           import { appendFileSync } from 'node:fs';
-          const { version, channel, PACKAGES, GITHUB_OUTPUT } = process.env;
+          const { version, channel, packages, GITHUB_OUTPUT } = process.env;
           const registryVersion = version.split('+', 1)[0];
-          const packages = JSON.parse(PACKAGES);
-          if (!Array.isArray(packages) || packages.length !== 2
-            || packages[0]?.name !== '@kjanat/actions-shells' || packages[1]?.name !== 'actions-shells') {
+          const pkgs = JSON.parse(packages);
+          if (!Array.isArray(pkgs) || pkgs.length !== 2
+            || pkgs[0]?.name !== '@kjanat/actions-shells' || pkgs[1]?.name !== 'actions-shells') {
             throw new Error('Expected the scoped and unscoped Actions Shells npm packages in dependency order');
           }
-          for (const { name, version: packedVersion } of packages) {
+          for (const { name, version: packedVersion } of pkgs) {
             if (packedVersion !== registryVersion) {
               throw new Error(`The packed npm version ${packedVersion} for ${name} does not match ${registryVersion}`);
             }
@@ -117,7 +116,7 @@ jobs:
         env:
           TARBALL: ${{ fromJSON(steps.package.outputs.packages)[0].filename }}
           ${{ insert }}: ${{ steps.v.outputs }}
-        run: pnpm publish "${TARBALL}" --registry=https://registry.npmjs.org --access=public --tag="${channel}" --publish-wait-timeout=600000
+        run: pnpm publish "./${TARBALL}" --registry=https://registry.npmjs.org --access=public --tag="${channel}" --publish-wait-timeout=600000
 
       - name: Get first publication authorization
         if: ${{ steps.npm_registry.outputs.unscoped == 'missing-package' }}
@@ -136,7 +135,7 @@ jobs:
           pnpm_config__auth: '{"https://registry.npmjs.org":{"@":{"authToken":"${NPM_BOOTSTRAP_TOKEN}"}}}'
           TARBALL: ${{ fromJSON(steps.package.outputs.packages)[1].filename }}
           ${{ insert }}: ${{ steps.v.outputs }}
-        run: pnpm publish "${TARBALL}" --registry=https://registry.npmjs.org --access=public --tag="${channel}" --provenance
+        run: pnpm publish "./${TARBALL}" --registry=https://registry.npmjs.org --access=public --tag="${channel}" --provenance
 
       - name: Publish unscoped package to npmjs.org
         if: ${{ steps.npm_registry.outputs.unscoped == 'missing-version' }}
@@ -145,7 +144,7 @@ jobs:
         env:
           TARBALL: ${{ fromJSON(steps.package.outputs.packages)[1].filename }}
           ${{ insert }}: ${{ steps.v.outputs }}
-        run: pnpm publish "${TARBALL}" --registry=https://registry.npmjs.org --access=public --tag="${channel}"
+        run: pnpm publish "./${TARBALL}" --registry=https://registry.npmjs.org --access=public --tag="${channel}"
 
       - name: Publish to GitHub Packages
         id: github_packages
@@ -154,7 +153,7 @@ jobs:
           'npm_config_//npm.pkg.github.com/:_authToken': ${{ github.token }}
           TARBALL: ${{ fromJSON(steps.package.outputs.packages)[0].filename }}
           ${{ insert }}: ${{ steps.v.outputs }}
-        run: pnpm publish "${TARBALL}" --registry=https://npm.pkg.github.com --access=public --tag="${channel}"
+        run: pnpm publish "./${TARBALL}" --registry=https://npm.pkg.github.com --access=public --tag="${channel}"
 
       - name: Attest build provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
@@ -183,7 +182,7 @@ jobs:
       - name: Collect publication results
         if: ${{ always() && steps.release.outcome == 'success' }}
         id: publications
-        shell: npx @kjanat/actions-shells node {0}
+        shell: pnpx @kjanat/actions-shells node {0}
         env:
           VERSION: ${{ fromJSON(steps.release.outputs.context).version }}
           CHANNEL: ${{ steps.v.outputs.channel }}
