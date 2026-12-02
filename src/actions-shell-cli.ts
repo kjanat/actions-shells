@@ -1,7 +1,10 @@
 import { describeRuntimeCommand } from '#commands/describe';
 import { doctorCommand } from '#commands/doctor';
 import { listRuntimesCommand } from '#commands/list';
-import { readExecutionSettings } from '#commands/read-execution-settings';
+import {
+	readExecutionSettingsKeepingTheValidationError,
+	reportInvalidExecutionSettingsBeforeParsingPlugin,
+} from '#commands/read-execution-settings';
 import {
 	passRuntimeFlagsThroughToTheRuntimePlugin,
 	runRuntimeScriptCommand,
@@ -34,10 +37,14 @@ export async function runActionsShellCli(
 		runtimeAdaptersByCommandName.set(selector, versionedRuntime);
 	}
 	const runtimes = [...runtimeAdaptersByCommandName.values()];
-	const settings = await readExecutionSettings([
-		...runtimes,
-		...runtimes.flatMap((adapter) => adapter.requirements?.(process.env) ?? []),
-	]);
+	const executionSettings =
+		await readExecutionSettingsKeepingTheValidationError([
+			...runtimes,
+			...runtimes.flatMap((adapter) =>
+				adapter.requirements?.(process.env) ?? []
+			),
+		]);
+	const { settings } = executionSettings;
 
 	const { color } = resolveRenderContext(commandLineArguments, {
 		isTTY: process.stdout.isTTY === true,
@@ -55,6 +62,13 @@ export async function runActionsShellCli(
 		.command(listRuntimesCommand(settings))
 		.command(describeRuntimeCommand(settings))
 		.command(doctorCommand(settings));
+	if (executionSettings.kind === 'invalid') {
+		app = app.plugin(
+			reportInvalidExecutionSettingsBeforeParsingPlugin(
+				executionSettings.validationError,
+			),
+		);
+	}
 
 	for (const [name, adapter] of runtimeAdaptersByCommandName) {
 		app = app.command(

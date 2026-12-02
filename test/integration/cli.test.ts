@@ -258,6 +258,31 @@ describe('actions-shell <runtime> <file>', () => {
 		},
 	);
 
+	it('reports invalid execution settings before running the script', () => {
+		const script = path.join(dir, 'settings-check');
+		writeFileSync(script, 'console.log("script ran")');
+		const result = runCli(['node', script], {
+			ACTIONS_SHELL_NODE_ARGS: '--title "unterminated',
+		});
+		expect(result.status, result.stderr).toBe(2);
+		expect(result.stdout).not.toContain('script ran');
+		expect(result.stderr).toContain(
+			'Unterminated " quote in: --title "unterminated',
+		);
+
+		const json = runCli(['list', '--json'], { ACTIONS_SHELL_DEBUG: 'banana' });
+		expect(json.status, json.stderr).toBe(2);
+		expect(JSON.parse(json.stdout)).toMatchObject({
+			error: {
+				code: 'TYPE_MISMATCH',
+				suggest: 'Set ACTIONS_SHELL_DEBUG to true/false, 1/0, or yes/no',
+			},
+		});
+
+		expect(runCli(['--version'], { ACTIONS_SHELL_DEBUG: 'banana' }).status)
+			.toBe(0);
+	});
+
 	it('fails clearly for unknown and missing runtimes', () => {
 		expect(runCli(['klingon', 'x']).status).toBe(2);
 		const r = runCli(['julia', 'x'], { PATH: '' });

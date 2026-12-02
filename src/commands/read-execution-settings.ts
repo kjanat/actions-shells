@@ -1,7 +1,9 @@
 import type { ExecutionSettings, ToolOverride } from '#execution-settings';
+import { defaultExecutionSettings } from '#execution-settings';
 import { envKey } from '#registry';
 import type { RuntimeTool } from '#types';
-import { flag, readFlags } from 'dreamcli';
+import type { CLIError } from 'dreamcli';
+import { flag, isCLIError, plugin, readFlags } from 'dreamcli';
 
 const executionSettingsEnvPrefix = 'ACTIONS_SHELL_';
 
@@ -25,6 +27,7 @@ export function splitShellWords(input: string): string[] {
 			word += character;
 		}
 	}
+	if (quote) throw new Error(`Unterminated ${quote} quote in: ${input}`);
 	if (started || word) words.push(word);
 	return words;
 }
@@ -67,3 +70,36 @@ export async function readExecutionSettings(
 	);
 	return { debug, keep, tools: Object.fromEntries(overrides) };
 }
+
+export type ExecutionSettingsFromTheEnvironment =
+	| { readonly kind: 'valid'; readonly settings: ExecutionSettings }
+	| {
+		readonly kind: 'invalid';
+		readonly settings: ExecutionSettings;
+		readonly validationError: CLIError;
+	};
+
+export async function readExecutionSettingsKeepingTheValidationError(
+	tools: readonly RuntimeTool[],
+	env: NodeJS.ProcessEnv = process.env,
+): Promise<ExecutionSettingsFromTheEnvironment> {
+	try {
+		return { kind: 'valid', settings: await readExecutionSettings(tools, env) };
+	} catch (error) {
+		if (!isCLIError(error)) throw error;
+		return {
+			kind: 'invalid',
+			settings: defaultExecutionSettings,
+			validationError: error,
+		};
+	}
+}
+
+export const reportInvalidExecutionSettingsBeforeParsingPlugin = (
+	validationError: CLIError,
+) =>
+	plugin({
+		beforeParse: () => {
+			throw validationError;
+		},
+	}, 'report invalid execution settings');
