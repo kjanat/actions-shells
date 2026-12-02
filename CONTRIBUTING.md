@@ -5,7 +5,6 @@
 - `src/` — TypeScript sources. `cli.ts` is the `actions-shell` executable, `setup.ts` the GitHub Action entry point. Runtime adapters live in `src/runtimes/index.ts`.
 - `test/unit` — no runtimes needed. `test/integration` — spawns the built `cli.mjs` against every runtime it can find on `PATH` and skips the rest.
 - `tsdown.config.ts` — bundles `cli.mjs` and `setup.mjs` into the repo root (git-ignored).
-- `scripts/assemble-release.ts` — copies the five release files into `release/`.
 
 ```sh
 pnpm install
@@ -30,9 +29,9 @@ The Cross adapter delegates script preparation to rust-script. Its container tes
 ## Branching and releases
 
 - Source lives on `master`. Built files are never committed there.
-- Release tags `vX.Y.Z` are orphan commits containing only `README.md`, `LICENSE`, `action.yml`, `cli.mjs` and `setup.mjs`. They are immutable: the release workflow refuses to overwrite one. Enable **Settings → Tags → Tag protection** (or immutable releases) on the repository so they cannot be moved by hand either.
+- Release tags `vX.Y.Z` point to distribution commits containing `README.md`, `LICENSE`, `action.yml`, `cli.mjs`, `setup.mjs`, and `SHA256SUMS`. The release workflow refuses to overwrite these tags. Enable **Settings → Tags → Tag protection** (or immutable releases) on the repository so they cannot be moved by hand either.
 - `vX.Y` and `vX` are floating and force-moved to the newest matching release.
-- Start a release with `bunx @kjanat/beepboop release <version>`. The workflow builds the source commit selected by Beepboop, runs the tests, and publishes both npm packages at the same version. It also publishes the scoped package to GitHub Packages and creates the GitHub Release with the Action tarball, loose files, and `SHA256SUMS`.
+- Start a release with `bunx @kjanat/beepboop release <version>`. The workflow builds the source commit selected by Beepboop, publishes both npm packages at the same version, and publishes the scoped package to GitHub Packages. The GitHub Release attaches `cli.mjs`, `setup.mjs`, and `SHA256SUMS`. GitHub serves the Action archive from the distribution tag.
 - The first `actions-shells` publication uses the existing Beepboop bootstrap credential, which must be allowed to create the npm package. Once the package exists, configure its npm trusted publisher for later releases with `npm trust github actions-shells --repo kjanat/actions-shells --file release.yml --allow-publish`.
 - Beepboop checks the bootstrap grant before dispatch while the stream declares it. When retiring the grant after trusted publishing is configured, remove the stream's credential declaration and the workflow's first-publication steps together.
 - `@master` is not usable as an action ref (no built files). Consumers use `@v1`, `@v1.2`, `@v1.2.3` or a commit SHA of a release tag.

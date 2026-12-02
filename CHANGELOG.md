@@ -2,7 +2,7 @@
 
 Changes are grouped by release, newest first. Release dates use UTC.
 
-## [$Format:%h$]
+## [$Format:%h$] - $Format:%cI$
 
 ### Added
 

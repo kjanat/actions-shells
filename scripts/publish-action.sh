@@ -34,7 +34,7 @@ fi
 index_dir=$(mktemp -d)
 trap 'rm -rf "${index_dir}"' EXIT
 export GIT_INDEX_FILE="${index_dir}/index"
-git --work-tree=release add -A
+git --work-tree="${1:-release}" add -A
 tree=$(git write-tree)
 unset GIT_INDEX_FILE
 commit=$(git commit-tree "${tree}" "${parents[@]}" -m "actions-shells v${VERSION}" -m "Built from ${source}.")
