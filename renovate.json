@@ -6,8 +6,17 @@
 		"github>kjanat/beepboop:actions"
 	],
 	"github-actions": {
-		"enabled": false
+		"enabled": true
 	},
+	"customManagers": [
+		{
+			"customType": "regex",
+			"description": "Update the actions-shells CLI that workflows and the build action run through pnpx.",
+			"managerFilePatterns": ["/^\\.github/(workflows|actions)/.+\\.ya?ml$/"],
+			"matchStrings": ["pnpx (?<depName>@kjanat/actions-shells)@(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)"],
+			"datasourceTemplate": "npm"
+		}
+	],
 	"packageRules": [
 		{
 			"matchManagers": ["asdf"],
@@ -50,6 +59,21 @@
 			"separateMajorMinor": false,
 			"separateMinorPatch": false,
 			"updateNotScheduled": false
+		},
+		{
+			"description": "Leave third-party action pins alone.",
+			"matchManagers": ["github-actions"],
+			"enabled": false
+		},
+		{
+			"description": "Follow our own releases in CI and the release workflow, and merge the update once CI passes.",
+			"matchManagers": ["custom.regex", "github-actions"],
+			"matchPackageNames": ["@kjanat/actions-shells", "kjanat/mise-action", "kjanat/runner"],
+			"enabled": true,
+			"automerge": true,
+			"pinDigests": true,
+			"groupName": "kjanat pins",
+			"groupSlug": "kjanat-pins"
 		}
 	]
 }
