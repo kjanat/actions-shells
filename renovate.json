@@ -21,6 +21,12 @@
 		{
 			"matchManagers": ["asdf"],
 			"matchFileNames": [".tool-versions"],
+			"minimumReleaseAge": "1 day",
+			"internalChecksFilter": "strict"
+		},
+		{
+			"matchManagers": ["asdf"],
+			"matchFileNames": [".tool-versions"],
 			"matchCurrentValue": "/^\\d+(?:\\.\\d+)?$/",
 			"versioning": "npm",
 			"rangeStrategy": "replace"
