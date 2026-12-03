@@ -7,7 +7,7 @@ on:
 
 permissions: { contents: read }
 concurrency: { group: 'ci-${{ github.ref }}', cancel-in-progress: true }
-defaults: { run: { shell: 'pnpx @kjanat/actions-shells bash {0}' } }
+defaults: { run: { shell: 'pnpx @kjanat/actions-shells@0.3.0 bash {0}' } }
 
 jobs:
   check:
@@ -46,7 +46,7 @@ jobs:
             ~/Library/Caches/rust-script
             ~\AppData\Local\rust-script
           key: "rust-script-${{ runner.os }}-${{ hashFiles('.github/workflows/ci.yml') }}"
-      - uses: kjanat/mise-action@v6
+      - uses: kjanat/mise-action@f60f3913dadcd73bd6bc07982ece93d705bf74bc # v6
         with:
           install_args: >-
             uv java kotlin cargo:rust-script deno bun python golang
@@ -218,7 +218,7 @@ jobs:
           func main() { os.Exit(3) }
 
       - name: assert the previous step failed
-        shell: pnpx @kjanat/actions-shells bash {0}
+        shell: pnpx @kjanat/actions-shells@0.3.0 bash {0}
         env: { FAIL_OUTCOME: '${{ steps.fail.outcome }}' }
         run: test "${FAIL_OUTCOME}" = "failure"
 
@@ -231,9 +231,9 @@ jobs:
       - uses: *Checkout
       - parallel: *PnpmRunner
       - run: runner i -f build
-        shell: pnpx @kjanat/actions-shells bash {0}
+        shell: pnpx @kjanat/actions-shells@0.3.0 bash {0}
       - uses: *RustStable
-      - uses: kjanat/mise-action@v6
+      - uses: kjanat/mise-action@f60f3913dadcd73bd6bc07982ece93d705bf74bc # v6
         with: { install_args: cargo:rust-script }
       - uses: ./
       - run: println!("every run block is Rust now");
@@ -247,13 +247,13 @@ jobs:
     name: MSYS2 job default and wrapper
     needs: check
     runs-on: windows-latest
-    defaults: { run: { shell: 'pnpx @kjanat/actions-shells msys2 {0}' } }
+    defaults: { run: { shell: 'pnpx @kjanat/actions-shells@0.3.0 msys2 {0}' } }
     steps:
       - uses: *Checkout
       - parallel: *PnpmRunner
       - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2
         with: { msystem: UCRT64, location: '${{ runner.temp }}/actions-shells-msys2' }
-      - shell: pnpx @kjanat/actions-shells pwsh {0}
+      - shell: pnpx @kjanat/actions-shells@0.3.0 pwsh {0}
         run: runner i -f build
       - uses: ./
       - name: Verify default shell
@@ -262,10 +262,10 @@ jobs:
           test "${PATH%%:*}" = /ucrt64/bin
           command -v pacman
       - name: Verify Windows readiness check
-        shell: pnpx @kjanat/actions-shells pwsh {0}
+        shell: pnpx @kjanat/actions-shells@0.3.0 pwsh {0}
         run: actions-shell doctor msys2
       - name: Run MSYS2 profile tests
-        shell: pnpx @kjanat/actions-shells pwsh {0}
+        shell: pnpx @kjanat/actions-shells@0.3.0 pwsh {0}
         run: pnpm exec vitest run test/integration/profiles.test.ts -t 'MSYS2 profile'
         env: { ACTIONS_SHELL_TEST_MSYS2: '1' }
       - name: Verify wrapper with an environment override
@@ -347,7 +347,7 @@ jobs:
       - parallel: *PnpmRunner
       - run: runner i -f build
       - uses: *RustStable
-      - uses: kjanat/mise-action@v6
+      - uses: kjanat/mise-action@f60f3913dadcd73bd6bc07982ece93d705bf74bc # v6
         with: { install_args: 'cargo:cross cargo:rust-script' }
       - run: pnpm exec vitest run test/integration/cross.test.ts
         env: { ACTIONS_SHELL_TEST_CROSS: '1', ACTIONS_SHELL_TEST_CROSS_TARGET: '${{ matrix.target }}' }

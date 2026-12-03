@@ -17,7 +17,7 @@ on:
 
 permissions: { contents: write, id-token: write, attestations: write, packages: write }
 concurrency: { group: release, cancel-in-progress: false }
-defaults: { run: { shell: 'pnpx @kjanat/actions-shells bash {0}' } }
+defaults: { run: { shell: 'pnpx @kjanat/actions-shells@0.3.0 bash {0}' } }
 
 jobs:
   release:
@@ -62,7 +62,7 @@ jobs:
       - name: Check existing npm publications
         id: npm_registry
         working-directory: ${{ runner.temp }}
-        shell: pnpx @kjanat/actions-shells node {0}
+        shell: pnpx @kjanat/actions-shells@0.3.0 node {0}
         env:
           ${{ insert }}: ${{ steps.v.outputs }}
           ${{ insert }}: ${{ steps.package.outputs }}
@@ -182,7 +182,7 @@ jobs:
       - name: Collect publication results
         if: ${{ always() && steps.release.outcome == 'success' }}
         id: publications
-        shell: pnpx @kjanat/actions-shells node {0}
+        shell: pnpx @kjanat/actions-shells@0.3.0 node {0}
         env:
           VERSION: ${{ fromJSON(steps.release.outputs.context).version }}
           CHANNEL: ${{ steps.v.outputs.channel }}
