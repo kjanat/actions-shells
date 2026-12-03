@@ -161,23 +161,28 @@ export function buildInvocation(opts: RunOptions): Invocation {
 			throw error;
 		}
 	}
-	if (adapter.compile) {
-		const c = adapter.compile(prepared.path, userArgs);
-		return {
-			compile: {
-				executable: resolved,
-				args: [...prefix, ...c.args],
-				output: c.output,
-			},
-			run: {
-				executable: c.output,
-				args: adapter.args(c.output, []).filter((a) => a !== c.output),
-			},
-			prepared,
-		};
+	try {
+		if (adapter.compile) {
+			const c = adapter.compile(prepared.path, userArgs);
+			return {
+				compile: {
+					executable: resolved,
+					args: [...prefix, ...c.args],
+					output: c.output,
+				},
+				run: {
+					executable: c.output,
+					args: adapter.args(c.output, []).filter((a) => a !== c.output),
+				},
+				prepared,
+			};
+		}
+		const args = [...prefix, ...adapter.args(prepared.path, userArgs)];
+		return { run: { executable: resolved, args }, prepared };
+	} catch (error) {
+		cleanupSource(prepared, settings.keep);
+		throw error;
 	}
-	const args = [...prefix, ...adapter.args(prepared.path, userArgs)];
-	return { run: { executable: resolved, args }, prepared };
 }
 
 /** Run the script and resolve with the exit code to use for our own process. */

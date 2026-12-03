@@ -97,6 +97,47 @@ describe('buildInvocation', () => {
 	});
 });
 
+describe('buildInvocation cleanup', () => {
+	const failingAdapter = (stage: 'compile' | 'args') => ({
+		...get('node'),
+		command: process.execPath,
+		input: { kind: 'file', extension: '.js' } as const,
+		...(stage === 'compile'
+			? {
+				compile: () => {
+					throw new Error('compile callback failed');
+				},
+			}
+			: {
+				args: () => {
+					throw new Error('args callback failed');
+				},
+			}),
+	});
+
+	it.each(['compile', 'args'] as const)(
+		'removes the prepared sibling when the %s callback throws',
+		async (stage) => {
+			const dir = mkdtempSync(path.join(os.tmpdir(), 'actions-shell-inv-'));
+			try {
+				const script = path.join(dir, 'step');
+				writeFileSync(script, '');
+				await expect(
+					runScript({
+						adapter: failingAdapter(stage),
+						scriptPath: script,
+						userArgs: [],
+					}),
+				).rejects.toThrow(`${stage} callback failed`);
+				expect(existsSync(`${script}.js`)).toBe(false);
+				expect(existsSync(script)).toBe(true);
+			} finally {
+				rmSync(dir, { recursive: true, force: true });
+			}
+		},
+	);
+});
+
 describe('runScript', () => {
 	it('propagates the exit code of the runtime (using node as the runtime)', async () => {
 		const dir = mkdtempSync(path.join(os.tmpdir(), 'actions-shell-run-'));
