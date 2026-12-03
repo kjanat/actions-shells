@@ -106,7 +106,7 @@ jobs:
             return 'published';
           }
 
-          const [scoped, unscoped] = await Promise.all(packages.map(({ name, integrity }) => checkPublication(name, integrity)));
+          const [scoped, unscoped] = await Promise.all(pkgs.map(({ name, integrity }) => checkPublication(name, integrity)));
           appendFileSync(GITHUB_OUTPUT, `scoped=${scoped}\nunscoped=${unscoped}\n`);
 
       - name: Publish scoped package to npmjs.org
