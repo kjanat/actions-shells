@@ -116,7 +116,7 @@ jobs:
         env:
           TARBALL: ${{ fromJSON(steps.package.outputs.packages)[0].filename }}
           ${{ insert }}: ${{ steps.v.outputs }}
-        run: pnpm publish "./${TARBALL}" --registry=https://registry.npmjs.org --access=public --tag="${channel}" --publish-wait-timeout=600000
+        run: pnpm publish "${TARBALL}" --registry=https://registry.npmjs.org --access=public --tag="${channel}" --publish-wait-timeout=600000
 
       - name: Get first publication authorization
         if: ${{ steps.npm_registry.outputs.unscoped == 'missing-package' }}
@@ -135,7 +135,7 @@ jobs:
           pnpm_config__auth: '{"https://registry.npmjs.org":{"@":{"authToken":"${NPM_BOOTSTRAP_TOKEN}"}}}'
           TARBALL: ${{ fromJSON(steps.package.outputs.packages)[1].filename }}
           ${{ insert }}: ${{ steps.v.outputs }}
-        run: pnpm publish "./${TARBALL}" --registry=https://registry.npmjs.org --access=public --tag="${channel}" --provenance
+        run: pnpm publish "${TARBALL}" --registry=https://registry.npmjs.org --access=public --tag="${channel}" --provenance
 
       - name: Publish unscoped package to npmjs.org
         if: ${{ steps.npm_registry.outputs.unscoped == 'missing-version' }}
@@ -144,7 +144,7 @@ jobs:
         env:
           TARBALL: ${{ fromJSON(steps.package.outputs.packages)[1].filename }}
           ${{ insert }}: ${{ steps.v.outputs }}
-        run: pnpm publish "./${TARBALL}" --registry=https://registry.npmjs.org --access=public --tag="${channel}"
+        run: pnpm publish "${TARBALL}" --registry=https://registry.npmjs.org --access=public --tag="${channel}"
 
       - name: Publish to GitHub Packages
         id: github_packages
@@ -153,7 +153,7 @@ jobs:
           'npm_config_//npm.pkg.github.com/:_authToken': ${{ github.token }}
           TARBALL: ${{ fromJSON(steps.package.outputs.packages)[0].filename }}
           ${{ insert }}: ${{ steps.v.outputs }}
-        run: pnpm publish "./${TARBALL}" --registry=https://npm.pkg.github.com --access=public --tag="${channel}"
+        run: pnpm publish "${TARBALL}" --registry=https://npm.pkg.github.com --access=public --tag="${channel}"
 
       - name: Attest build provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
