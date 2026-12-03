@@ -1,10 +1,12 @@
 # yaml-language-server: $schema=https://www.schemastore.org/pnpm-workspace.json
 ---
+packages:
+  - packages/actions-shells
 allowBuilds:
-  "@kprint/kprint": true
+  '@kprint/kprint': true
   esbuild: true
 minimumReleaseAgeExclude:
   - ansispeck
   - pnpm
-  - "@kjanat/fmt"
-  - "@kjanat/kprint"
+  - '@kjanat/fmt'
+  - '@kjanat/kprint'

@@ -1,14 +1,23 @@
 import { resolveCommand } from '#run';
 import { crossEngineTool } from '#runtimes/cross';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-const cli = path.resolve(import.meta.dirname, '../../cli.mjs');
-const enabled = process.env.ACTIONS_SHELL_TEST_CROSS === '1' && process.platform === 'linux';
-const target = process.env.ACTIONS_SHELL_TEST_CROSS_TARGET ?? 'aarch64-unknown-linux-gnu';
+const cli = path.resolve(import.meta.dirname, '../../dist/cli.mjs');
+const enabled = process.env.ACTIONS_SHELL_TEST_CROSS === '1'
+	&& process.platform === 'linux';
+const target = process.env.ACTIONS_SHELL_TEST_CROSS_TARGET
+	?? 'aarch64-unknown-linux-gnu';
 
 describe.skipIf(!enabled)('cross with a real container engine', () => {
 	let dir: string;
@@ -20,8 +29,18 @@ describe.skipIf(!enabled)('cross with a real container engine', () => {
 		workspace = path.join(dir, 'workspace');
 		mkdirSync(workspace);
 		script = path.join(dir, 'extensionless-step');
-		env = { ...process.env, ACTIONS_SHELL_DEBUG: '1', GITHUB_WORKSPACE: workspace };
-		for (const key of ['GITHUB_OUTPUT', 'GITHUB_ENV', 'GITHUB_PATH', 'GITHUB_STEP_SUMMARY', 'GITHUB_STATE']) {
+		env = {
+			...process.env,
+			ACTIONS_SHELL_DEBUG: '1',
+			GITHUB_WORKSPACE: workspace,
+		};
+		for (const key of [
+			'GITHUB_OUTPUT',
+			'GITHUB_ENV',
+			'GITHUB_PATH',
+			'GITHUB_STEP_SUMMARY',
+			'GITHUB_STATE',
+		]) {
 			env[key] = path.join(dir, key);
 			writeFileSync(env[key], '');
 		}
@@ -29,7 +48,14 @@ describe.skipIf(!enabled)('cross with a real container engine', () => {
 	afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 	function run(args: string[] = []) {
-		return spawnSync(process.execPath, [cli, 'cross', '--target', target, ...args, script], {
+		return spawnSync(process.execPath, [
+			cli,
+			'cross',
+			'--target',
+			target,
+			...args,
+			script,
+		], {
 			cwd: workspace,
 			env,
 			encoding: 'utf8',
@@ -44,26 +70,33 @@ describe.skipIf(!enabled)('cross with a real container engine', () => {
 		expect(existsSync(script)).toBe(true);
 	}
 
-	it('executes embedded dependencies on the target with workspace, passthrough and GitHub file access', () => {
-		mkdirSync(path.join(workspace, 'dependency', 'src'), { recursive: true });
-		writeFileSync(
-			path.join(workspace, 'dependency', 'Cargo.toml'),
-			'[package]\nname = "fixture"\nversion = "0.1.0"\nedition = "2021"\n',
-		);
-		writeFileSync(
-			path.join(workspace, 'dependency', 'src/lib.rs'),
-			'pub fn message() -> &\'static str { "from dependency" }',
-		);
-		writeFileSync(path.join(workspace, 'Cross.toml'), '[build.env]\npassthrough = ["INLINE_TEST_MESSAGE"]\n');
-		writeFileSync(path.join(workspace, 'fixture.txt'), 'from workspace');
-		env.INLINE_TEST_MESSAGE = 'explicit passthrough';
-		env.PRIVATE_TEST_MESSAGE = 'not forwarded';
-		const source = `//! \`\`\`cargo
+	it(
+		'executes embedded dependencies on the target with workspace, passthrough and GitHub file access',
+		() => {
+			mkdirSync(path.join(workspace, 'dependency', 'src'), { recursive: true });
+			writeFileSync(
+				path.join(workspace, 'dependency', 'Cargo.toml'),
+				'[package]\nname = "fixture"\nversion = "0.1.0"\nedition = "2021"\n',
+			);
+			writeFileSync(
+				path.join(workspace, 'dependency', 'src/lib.rs'),
+				'pub fn message() -> &\'static str { "from dependency" }',
+			);
+			writeFileSync(
+				path.join(workspace, 'Cross.toml'),
+				'[build.env]\npassthrough = ["INLINE_TEST_MESSAGE"]\n',
+			);
+			writeFileSync(path.join(workspace, 'fixture.txt'), 'from workspace');
+			env.INLINE_TEST_MESSAGE = 'explicit passthrough';
+			env.PRIVATE_TEST_MESSAGE = 'not forwarded';
+			const source = `//! \`\`\`cargo
 //! [dependencies]
 //! fixture = { path = "./dependency" }
 //! serde_json = "1"
 //! \`\`\`
-assert_eq!(std::env::consts::ARCH, "${target.startsWith('aarch64-') ? 'aarch64' : 'x86_64'}");
+assert_eq!(std::env::consts::ARCH, "${
+	target.startsWith('aarch64-') ? 'aarch64' : 'x86_64'
+}");
 assert_eq!(fixture::message(), "from dependency");
 assert_eq!(std::fs::read_to_string("fixture.txt").unwrap(), "from workspace");
 assert_eq!(std::env::current_dir().unwrap().to_str().unwrap(), std::env::var("GITHUB_WORKSPACE").unwrap());
@@ -77,16 +110,24 @@ for key in ["GITHUB_OUTPUT", "GITHUB_ENV", "GITHUB_PATH", "GITHUB_STEP_SUMMARY",
 println!("{}", serde_json::json!({"cross": "ok"}));
 std::process::exit(42);
 `;
-		writeFileSync(script, source);
-		const result = run();
-		expect(result.status, result.stderr).toBe(42);
-		expect(result.stdout).toContain('{"cross":"ok"}');
-		for (const key of ['GITHUB_OUTPUT', 'GITHUB_ENV', 'GITHUB_PATH', 'GITHUB_STEP_SUMMARY', 'GITHUB_STATE']) {
-			expect(readFileSync(env[key] as string, 'utf8')).toBe('result=ok\n');
-		}
-		expect(readFileSync(script, 'utf8')).toBe(source);
-		expectClean(result.stderr);
-	}, 300_000);
+			writeFileSync(script, source);
+			const result = run();
+			expect(result.status, result.stderr).toBe(42);
+			expect(result.stdout).toContain('{"cross":"ok"}');
+			for (const key of [
+				'GITHUB_OUTPUT',
+				'GITHUB_ENV',
+				'GITHUB_PATH',
+				'GITHUB_STEP_SUMMARY',
+				'GITHUB_STATE',
+			]) {
+				expect(readFileSync(env[key] as string, 'utf8')).toBe('result=ok\n');
+			}
+			expect(readFileSync(script, 'utf8')).toBe(source);
+			expectClean(result.stderr);
+		},
+		300_000,
+	);
 
 	it.each([false, true])(
 		'passes program arguments to the inline script (existing Cargo package: %s)',
@@ -97,7 +138,10 @@ std::process::exit(42);
 					path.join(workspace, 'Cargo.toml'),
 					'[package]\nname = "other"\nversion = "0.1.0"\nedition = "2021"\n',
 				);
-				writeFileSync(path.join(workspace, 'src/main.rs'), 'fn main() { panic!("wrong package"); }');
+				writeFileSync(
+					path.join(workspace, 'src/main.rs'),
+					'fn main() { panic!("wrong package"); }',
+				);
 			}
 			writeFileSync(
 				script,
@@ -124,7 +168,14 @@ std::process::exit(42);
 	});
 
 	function namedContainers(engine: string): string[] {
-		const result = spawnSync(engine, ['ps', '-a', '--filter', 'name=actions-shell-cross-', '--format', '{{.Names}}'], {
+		const result = spawnSync(engine, [
+			'ps',
+			'-a',
+			'--filter',
+			'name=actions-shell-cross-',
+			'--format',
+			'{{.Names}}',
+		], {
 			cwd: workspace,
 			env,
 			encoding: 'utf8',
@@ -146,12 +197,20 @@ std::process::exit(42);
 		);
 		const tool = crossEngineTool(env);
 		const { command, resolved: engine } = resolveCommand(tool, env);
-		if (!engine) throw new Error(`Cross container engine ${command} was not found`);
+		if (!engine) {
+			throw new Error(`Cross container engine ${command} was not found`);
+		}
 		env.ACTIONS_SHELL_CROSS_CONTAINER_ENGINE_COMMAND = engine;
 		const baseline = namedContainers(engine);
 		let running: string[] = [];
 		let discoveryError: unknown;
-		const child = spawn(process.execPath, [cli, 'cross', '--target', target, script], {
+		const child = spawn(process.execPath, [
+			cli,
+			'cross',
+			'--target',
+			target,
+			script,
+		], {
 			cwd: workspace,
 			env,
 			stdio: ['ignore', 'pipe', 'pipe'],
@@ -164,7 +223,9 @@ std::process::exit(42);
 			if (!stopped && stdout.includes('ready-to-stop')) {
 				stopped = true;
 				try {
-					running = namedContainers(engine).filter((name) => !baseline.includes(name));
+					running = namedContainers(engine).filter((name) =>
+						!baseline.includes(name)
+					);
 				} catch (error) {
 					discoveryError = error;
 				} finally {

@@ -30,7 +30,9 @@ describe('Windows batch launch', () => {
 	it.each(['double " quote', 'line\nbreak', 'null\0byte'])(
 		'rejects text cmd cannot represent as one argument',
 		value => {
-			expect(() => planWindowsBatch('helper.cmd', [value], {})).toThrow('Windows batch paths and arguments');
+			expect(() => planWindowsBatch('helper.cmd', [value], {})).toThrow(
+				'Windows batch paths and arguments',
+			);
 		},
 	);
 });

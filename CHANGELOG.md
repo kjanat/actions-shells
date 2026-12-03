@@ -2,12 +2,25 @@
 
 Changes are grouped by release, newest first. Release dates use UTC.
 
-## [Unreleased]
+## [$Format:%h$] - $Format:%cI$
 
 ### Added
 
 - Run the CLI from npm as `npx actions-shells`.
 - Run scripts programmatically with the Node.js API exported by `@kjanat/actions-shells`.
+  - Pass command and argument overrides, `debug` and `keep` to `runScript` through its `settings` option; the API does not read `ACTIONS_SHELL_*` environment variables.
+
+### Changed
+
+- **Breaking:** The Action runs a single `action.mjs` bundle. Releases ship `action.mjs` in place of `cli.mjs` and `setup.mjs`, and the `cli` output and `ACTIONS_SHELL_CLI` point at `action.mjs`.
+- **Breaking:** The npm packages ship their files under `dist/` and expose `.`, `./cli` and `./package.json` through `exports`. Imports of `@kjanat/actions-shells/cli.mjs` or `@kjanat/actions-shells/setup.mjs` stop resolving.
+- **Breaking:** `actions-shell` without a command and `setup-actions-shells` install the shims and require `INPUT_RUNTIMES` or `--runtimes`. Without either, they exit with code 2 and install nothing. Pass `--runtimes ''` to install without readiness checks.
+- **Breaking:** `ACTIONS_SHELL_DEBUG`, `ACTIONS_SHELL_KEEP` and the `doctor` input accept `true`/`false`, `1`/`0` and `yes`/`no`. Any other value stops the command with exit code 2 before the script runs.
+- **Breaking:** An `ACTIONS_SHELL_<RUNTIME>_ARGS` value with an unterminated quote stops the command with exit code 2 before the script runs.
+
+### Fixed
+
+- Stop with an error when the step file's sibling with the runtime's extension already exists, instead of overwriting that file and deleting it after the step.
 
 ## [0.3.0] - 2026-12-01
 
@@ -81,7 +94,7 @@ Initial release.
 - Launch Windows `.cmd` and `.bat` runtime commands through `cmd.exe`.
 - Accept Windows CRLF line endings when writing GitHub runner environment and output files.
 
-[Unreleased]: https://github.com/kjanat/actions-shells/compare/v0.3.0...HEAD
+[$Format:%h$]: https://github.com/kjanat/actions-shells/commit/$Format:%H$
 [0.3.0]: https://github.com/kjanat/actions-shells/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/kjanat/actions-shells/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/kjanat/actions-shells/releases/tag/v0.2.0

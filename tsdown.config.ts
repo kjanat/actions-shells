@@ -1,69 +1,86 @@
-import pkg from '#pkg' with { type: 'json' };
-import { packageRepositoryUrl } from 'dreamcli/config';
-import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { env } from 'node:process';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import type { TsdownPlugin, UserConfig } from 'tsdown';
 import { defineConfig } from 'tsdown';
+import { parseDocument } from 'yaml';
 
-const version = env.ACTIONS_SHELL_VERSION ?? pkg.version;
-const commitSha = env.GITHUB_SHA ?? spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
-const buildDate = new Date().toISOString();
-
-const banner = `\
-/**
-  * actions-shells ${version}
-  * @author ${pkg.author}
-  * @license ${pkg.license}
-  *
-  * @gitRef ${commitSha}
-  * @buildDate ${buildDate}
-  *
-  * @see ${packageRepositoryUrl(pkg)}
-  */`;
-
-const common = {
-	outDir: import.meta.dirname,
-	clean: false,
-	target: 'node24',
-	define: { 'process.env.ACTIONS_SHELL_VERSION_PLACEHOLDER': JSON.stringify(version) },
-	banner: { js: banner },
-	minify: true,
-	outputOptions: { codeSplitting: false },
-} satisfies import('tsdown').UserConfig;
-
-const packageExports = { bin: false, inlinedDependencies: false };
-
-function emitUnscopedPackage() {
-	const outDir = join(import.meta.dirname, 'dist/actions-shells');
-	const packageVersion = pkg.version.replace(/\+.*$/, '');
-	const manifest = {
-		name: 'actions-shells',
-		version: packageVersion,
-		description: pkg.description,
-		repository: pkg.repository,
-		license: pkg.license,
-		type: pkg.type,
-		bin: 'actions-shells.mjs',
-		files: ['/actions-shells.mjs'],
-		dependencies: { [pkg.name]: packageVersion },
-		engines: pkg.engines,
-		publishConfig: pkg.publishConfig,
-	};
-
-	rmSync(outDir, { recursive: true, force: true });
-	mkdirSync(outDir, { recursive: true });
-	writeFileSync(join(outDir, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`);
-	writeFileSync(join(outDir, 'actions-shells.mjs'), `#!/usr/bin/env node\nimport '${pkg.name}/cli';\n`, { mode: 0o755 });
-	copyFileSync(join(import.meta.dirname, 'LICENSE'), join(outDir, 'LICENSE'));
-	const readme = readFileSync(join(import.meta.dirname, 'README.md'), 'utf8')
-		.replace(`https://img.shields.io/npm/v/${pkg.name}?`, `https://img.shields.io/npm/v/${manifest.name}?`)
-		.replace(`https://npm.im/${pkg.name})`, `https://npm.im/${manifest.name})`);
-	writeFileSync(join(outDir, 'README.md'), readme);
+const actionRuntime = parseDocument(
+	readFileSync(path.join(import.meta.dirname, 'action.yml'), 'utf8'),
+).getIn(['runs', 'using']);
+if (typeof actionRuntime !== 'string' || !/^node\d+$/.test(actionRuntime)) {
+	throw new Error(
+		`action.yml runs.using must name a Node.js runtime, got ${
+			String(actionRuntime)
+		}`,
+	);
 }
 
+const gitArchiveFormatPlaceholder = /\$Format:([^$]+)\$/g;
+const gitLogFieldsByFormat = new Map<string, string>();
+
+function gitLogFieldOfTheCheckedOutCommit(format: string): string {
+	let field = gitLogFieldsByFormat.get(format);
+	if (field === undefined) {
+		field = execFileSync(
+			'git',
+			['-C', import.meta.dirname, 'log', '-1', `--format=${format}`, 'HEAD'],
+			{ encoding: 'utf8' },
+		).trimEnd();
+		gitLogFieldsByFormat.set(format, field);
+	}
+	return field;
+}
+
+const expandGitArchiveFormatPlaceholdersLeftInACheckoutPlugin: TsdownPlugin = {
+	name: 'expand-git-archive-format-placeholders-left-in-a-checkout',
+	transform(code: string) {
+		if (!code.includes('$Format:')) return null;
+		return code.replace(
+			gitArchiveFormatPlaceholder,
+			(_placeholder: string, format: string) =>
+				gitLogFieldOfTheCheckedOutCommit(format),
+		);
+	},
+};
+
+const sharedBundleOptions = {
+	plugins: [expandGitArchiveFormatPlaceholdersLeftInACheckoutPlugin],
+	target: actionRuntime,
+	deps: { onlyBundle: false },
+	loader: { '.ps1': 'text' },
+	minify: true,
+} satisfies UserConfig;
+
 export default defineConfig([
-	{ ...common, entry: { index: 'src/index.ts' }, dts: true, exports: packageExports },
-	{ ...common, entry: { cli: 'src/cli.ts' }, exports: packageExports, hooks: { 'build:done': emitUnscopedPackage } },
-	{ ...common, entry: { setup: 'src/setup.ts' } },
+	{
+		...sharedBundleOptions,
+		name: 'npm package',
+		clean: true,
+		entry: {
+			index: './src/index.ts',
+			cli: './src/cli.ts',
+			setup: './src/setup.ts',
+		},
+		outDir: 'dist',
+		dts: { generator: 'tsrs', tsrs: { runExternalCode: true } },
+		exports: {
+			enabled: true,
+			bin: {
+				'actions-shell': './src/cli.ts',
+				'actions-shells': './src/cli.ts',
+				'setup-actions-shells': './src/setup.ts',
+			},
+			packageJson: true,
+		},
+	},
+	{
+		...sharedBundleOptions,
+		name: 'GitHub Action',
+		entry: { action: 'src/cli.ts' },
+		outDir: import.meta.dirname,
+		clean: false,
+		dts: false,
+		outputOptions: { codeSplitting: false },
+	},
 ]);

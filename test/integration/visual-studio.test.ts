@@ -1,18 +1,33 @@
 import { runScript } from '#run';
 import { vsPwsh } from '#runtimes/visual-studio';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const cli = path.resolve(import.meta.dirname, '../../cli.mjs');
+const cli = path.resolve(import.meta.dirname, '../../dist/cli.mjs');
 
-describe.skipIf(process.platform !== 'win32' || process.env.ACTIONS_SHELL_TEST_VS !== '1')(
+describe.skipIf(
+	process.platform !== 'win32' || process.env.ACTIONS_SHELL_TEST_VS !== '1',
+)(
 	'Visual Studio developer shells',
 	() => {
 		let workspace: string;
 		beforeEach(() => {
-			workspace = mkdtempSync(path.join(process.env.GITHUB_WORKSPACE ?? process.cwd(), 'test vs & ! %UNSET% '));
+			workspace = mkdtempSync(
+				path.join(
+					process.env.GITHUB_WORKSPACE ?? process.cwd(),
+					'test vs & ! %UNSET% ',
+				),
+			);
 		});
 		afterEach(() => rmSync(workspace, { recursive: true, force: true }));
 
@@ -39,23 +54,26 @@ describe.skipIf(process.platform !== 'win32' || process.env.ACTIONS_SHELL_TEST_V
 		it.each([
 			['vs-pwsh', 'ACTIONS_SHELL_VS_PWSH_ARGS'],
 			['vs-cmd', 'ACTIONS_SHELL_VS_CMD_ARGS'],
-		])('passes %s architecture options to the toolchain check', (runtime, envKey) => {
-			const doctor = (arch: string) =>
-				spawnSync(process.execPath, [cli, 'doctor', runtime], {
-					env: { ...process.env, [envKey]: `--arch ${arch}` },
-					encoding: 'utf8',
-					timeout: 60_000,
-				});
-			const ready = doctor('x86');
-			expect(ready.error).toBeUndefined();
-			expect(ready.status, ready.stdout + ready.stderr).toBe(0);
+		])(
+			'passes %s architecture options to the toolchain check',
+			(runtime, envKey) => {
+				const doctor = (arch: string) =>
+					spawnSync(process.execPath, [cli, 'doctor', runtime], {
+						env: { ...process.env, [envKey]: `--arch ${arch}` },
+						encoding: 'utf8',
+						timeout: 60_000,
+					});
+				const ready = doctor('x86');
+				expect(ready.error).toBeUndefined();
+				expect(ready.status, ready.stdout + ready.stderr).toBe(0);
 
-			const invalid = doctor('invalid');
-			expect(invalid.error).toBeUndefined();
-			expect(invalid.status).toBe(1);
-			expect(invalid.stdout).toContain('prerequisite-check-failed');
-			expect(invalid.stdout).toContain('--arch expects');
-		});
+				const invalid = doctor('invalid');
+				expect(invalid.error).toBeUndefined();
+				expect(invalid.status).toBe(1);
+				expect(invalid.stdout).toContain('prerequisite-check-failed');
+				expect(invalid.stdout).toContain('--arch expects');
+			},
+		);
 
 		it('gives native tools a workspace temporary directory and stops on native failures', () => {
 			const result = run(
@@ -71,7 +89,10 @@ describe.skipIf(process.platform !== 'win32' || process.env.ACTIONS_SHELL_TEST_V
 					'cmd.exe /d /c exit 37',
 					'Write-Output "unreachable"',
 				].join('\n'),
-				{ ACTIONS_SHELL_VS_PWSH_ARGS: '--arch x86', ASHELL_PROBE: 'a=b\nsecond line' },
+				{
+					ACTIONS_SHELL_VS_PWSH_ARGS: '--arch x86',
+					ASHELL_PROBE: 'a=b\nsecond line',
+				},
 			);
 			expect(result.status, result.stderr).toBe(37);
 			expect(result.stdout).not.toContain('unreachable');
@@ -100,7 +121,10 @@ describe.skipIf(process.platform !== 'win32' || process.env.ACTIONS_SHELL_TEST_V
 			const file = path.join(workspace, 'not a directory');
 			mkdirSync(runner);
 			writeFileSync(file, '');
-			const result = run('vs-pwsh', 'Write-Output $env:TMPDIR', { TMPDIR: file, RUNNER_TEMP: runner });
+			const result = run('vs-pwsh', 'Write-Output $env:TMPDIR', {
+				TMPDIR: file,
+				RUNNER_TEMP: runner,
+			});
 			expect(result.status, result.stderr).toBe(0);
 			expect(result.stdout.trim()).toBe(runner);
 			expect(readdirSync(runner)).toEqual([]);
@@ -135,8 +159,13 @@ describe.skipIf(process.platform !== 'win32' || process.env.ACTIONS_SHELL_TEST_V
 				signal: controller.signal,
 			});
 			try {
-				await vi.waitFor(() => expect(existsSync(state)).toBe(true), { timeout: 15_000 });
-				const { pid, temp } = JSON.parse(readFileSync(state, 'utf8')) as { pid: number; temp: string };
+				await vi.waitFor(() => expect(existsSync(state)).toBe(true), {
+					timeout: 15_000,
+				});
+				const { pid, temp } = JSON.parse(readFileSync(state, 'utf8')) as {
+					pid: number;
+					temp: string;
+				};
 				expect(path.dirname(temp)).toBe(workspace);
 				expect(existsSync(temp)).toBe(true);
 				controller.abort();

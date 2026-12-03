@@ -15,9 +15,17 @@ function isExecutableFile(p: string): boolean {
 }
 
 /** Locate `command` on PATH (honouring PATHEXT on Windows). Absolute/relative paths are checked directly. */
-export function which(command: string, env: NodeJS.ProcessEnv = process.env): string | undefined {
-	const exts = isWindows ? (env.PATHEXT ?? '.EXE;.CMD;.BAT;.COM').split(';').filter(Boolean) : [''];
-	const executableExts = ['.exe', '.com', '.cmd', '.bat', ...exts.map((ext) => ext.toLowerCase())];
+export function which(
+	command: string,
+	env: NodeJS.ProcessEnv = process.env,
+): string | undefined {
+	const exts = isWindows
+		? (env.PATHEXT ?? '.EXE;.CMD;.BAT;.COM').split(';').filter(Boolean)
+		: [''];
+	const executableExts = /* dprint-ignore */ [
+		'.exe', '.com', '.cmd', '.bat',
+		...exts.map((ext) => ext.toLowerCase()),
+	];
 	const candidates = (name: string) =>
 		isWindows && executableExts.includes(path.extname(name).toLowerCase())
 			? [name]
@@ -27,7 +35,9 @@ export function which(command: string, env: NodeJS.ProcessEnv = process.env): st
 		return candidates(path.resolve(command)).find(isExecutableFile);
 	}
 
-	const dirs = (env.PATH ?? env.Path ?? '').split(path.delimiter).filter(Boolean);
+	const dirs = (env.PATH ?? env.Path ?? '').split(path.delimiter).filter(
+		Boolean,
+	);
 	for (const dir of dirs) {
 		const hit = candidates(path.join(dir, command)).find(isExecutableFile);
 		if (hit) return hit;

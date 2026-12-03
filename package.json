@@ -1,33 +1,32 @@
 {
 	"name": "@kjanat/actions-shells",
 	"version": "0.3.0",
+	"rev": "$Format:%H$",
 	"description": "More shells for 'run:'. Additional executable languages for GitHub Actions steps",
 	"repository": "kjanat/actions-shells",
 	"license": "MIT",
 	"author": "Kaj Kowalski",
 	"type": "module",
-	"exports": {
-		".": "./index.mjs",
-		"./cli": "./cli.mjs",
-		"./package.json": "./package.json"
-	},
 	"imports": {
 		"#*": "./src/*.ts",
 		"#runtimes": "./src/runtimes/index.ts",
 		"#pkg": "./package.json"
 	},
+	"exports": {
+		".": "./dist/index.mjs",
+		"./cli": "./dist/cli.mjs",
+		"./setup": "./dist/setup.mjs",
+		"./package.json": "./package.json"
+	},
+	"types": "./dist/index.d.mts",
 	"bin": {
-		"actions-shell": "./cli.mjs",
-		"actions-shells": "./cli.mjs",
-		"setup-actions-shells": "./setup.mjs"
+		"actions-shell": "./dist/cli.mjs",
+		"actions-shells": "./dist/cli.mjs",
+		"setup-actions-shells": "./dist/setup.mjs"
 	},
 	"files": [
-		"/cli.mjs",
-		"/index.d.mts",
-		"/index.mjs",
-		"/setup.mjs",
-		"/CHANGELOG.md",
-		"/SHA256SUMS"
+		"/dist",
+		"/CHANGELOG.md"
 	],
 	"scripts": {
 		"build": "tsdown",
@@ -35,7 +34,6 @@
 		"format": "kfmt",
 		"lint": "biome check .",
 		"lint:fix": "biome check --write .",
-		"release:assemble": "pnpm build && node scripts/assemble-release.ts",
 		"test": "vitest run",
 		"test:integration": "run -s build test:integration:run",
 		"test:integration:run": "vitest run test/integration",
@@ -45,17 +43,18 @@
 	"devDependencies": {
 		"@kjanat/fmt": "^0.65.0",
 		"@types/node": "^24.0.0",
-		"ansispeck": "^0.4.3",
 		"biome": "npm:@biomejs/biome@^2.6.7",
 		"dreamcli": "npm:@kjanat/dreamcli@^5.7.0",
 		"runner-run": "^0.28.0",
 		"tsdown": "^0.23.7",
+		"tsrs": "7.1.0-beta.tsrs7",
 		"typescript": "^7.0.2",
-		"vitest": "^5.1.0"
+		"vitest": "^5.1.0",
+		"yaml": "^2.9.1"
 	},
 	"packageManager": "pnpm@12.25.1",
 	"engines": {
-		"node": "^24 || ^26"
+		"node": ">=24"
 	},
 	"devEngines": {
 		"runtime": {
@@ -65,10 +64,14 @@
 		"packageManager": {
 			"name": "pnpm",
 			"version": "12.25.1",
-			"onFail": "warn"
+			"onFail": "error"
 		}
 	},
 	"publishConfig": {
 		"access": "public"
+	},
+	"inlinedDependencies": {
+		"@kjanat/dreamcli": "5.7.0",
+		"ansispeck": "0.4.3"
 	}
 }

@@ -18,7 +18,8 @@ describe('which', () => {
 			writeFileSync(f, '');
 			if (process.platform !== 'win32') chmodSync(f, 0o755);
 			expect(which('tool', { PATH: dir, PATHEXT: '.CMD' })).toBe(f);
-			expect(which('tool', { PATH: os.tmpdir(), PATHEXT: '.CMD' })).toBeUndefined();
+			expect(which('tool', { PATH: os.tmpdir(), PATHEXT: '.CMD' }))
+				.toBeUndefined();
 			expect(which(f, {})).toBe(f);
 		} finally {
 			rmSync(dir, { recursive: true, force: true });

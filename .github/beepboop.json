@@ -12,7 +12,16 @@
         {
           "path": "package.json",
           "format": "json",
-          "key": ["version"]
+          "key": [
+            "version"
+          ]
+        },
+        {
+          "path": "packages/actions-shells/package.json",
+          "format": "json",
+          "key": [
+            "version"
+          ]
         },
         {
           "path": "README.md",
@@ -26,7 +35,9 @@
         "workflow:github-packages",
         "workflow:action-release"
       ],
-      "credentials": ["npm-token"],
+      "credentials": [
+        "npm-token"
+      ],
       "promote": {
         "publishWhen": "version-commit-pushed",
         "workflow": {

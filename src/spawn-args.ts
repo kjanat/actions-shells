@@ -9,15 +9,26 @@ export interface SpawnPlan {
 }
 
 /** Node cannot spawn a .cmd/.bat directly. Use a single cmd parse with delayed expansion disabled. */
-export function planSpawn(file: string, args: readonly string[], env = process.env): SpawnPlan {
+export function planSpawn(
+	file: string,
+	args: readonly string[],
+	env = process.env,
+): SpawnPlan {
 	const extension = path.extname(file).toLowerCase();
-	if (process.platform === 'win32' && (extension === '.cmd' || extension === '.bat')) {
+	if (
+		process.platform === 'win32'
+		&& (extension === '.cmd' || extension === '.bat')
+	) {
 		return planWindowsBatch(file, args, env);
 	}
 	return { file, args: [...args], env, windowsVerbatimArguments: false };
 }
 
-export function planWindowsBatch(file: string, args: readonly string[], env: NodeJS.ProcessEnv): SpawnPlan {
+export function planWindowsBatch(
+	file: string,
+	args: readonly string[],
+	env: NodeJS.ProcessEnv,
+): SpawnPlan {
 	const childEnv = { ...env };
 	for (const key of Object.keys(childEnv)) {
 		if (/^ACTIONS_SHELL_BATCH_ARG_\d+$/i.test(key)) delete childEnv[key];

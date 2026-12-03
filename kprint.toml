@@ -1,4 +1,5 @@
 #:schema https://raw.githubusercontent.com/kjanat/kjanat/refs/heads/master/schemas/dprint.schema.json
+#:tombi schema.strict = false
 
 extends           = "https://raw.githubusercontent.com/kjanat/kjanat/refs/heads/master/configs/dprint.remote.json"
 excludes          = ["pnpm-lock.yaml"]
@@ -6,5 +7,22 @@ exec.playWithFire = true
 
 [markdown]
 lineWidth              = 9999
-textWrap               = "never"
+textWrap               = "maintain"
 "codeBlock.skipFormat" = true
+
+[json]
+"packageJson.applyConventions" = false
+
+# tombi: lint.rules.unused-noqa.disabled = true
+[sortPackageJson]  # tombi: lint.rules.table-key-required.disabled = true
+sortOrder = ["name", "version", "rev", "description"]
+
+[yaml]
+ignoreCommentDirective          = "kprint-ignore"
+trailingComma                   = false
+"flowSequence.preferSingleLine" = true
+"flowMap.preferSingleLine"      = true
+quotes                          = "preferSingle"
+
+[typescript]
+lineWidth = 80

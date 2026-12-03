@@ -20,7 +20,7 @@ Install Go and put `go` on `PATH`, for example with `actions/setup-go` or mise.
 
 The source must declare `package main` and `func main()`. The adapter prepares a sibling `.go` file, runs `go build [flags] -o <binary> <script.go>`, and executes the resulting binary. Direct execution preserves the status from `os.Exit(n)`.
 
-Put build flags before `{0}`, for example `shell: actions-shell go -tags=integration {0}`. These arguments go to `go build`. The adapter does not pass them to the compiled program. This runtime has no aliases.
+Put build flags before `{0}`, for example `shell: actions-shell go -tags=integration {0}`. These arguments go to `go build`. The adapter does not pass them to the compiled program. The alias `golang` selects the same runtime.
 
 ## Dependencies and constraints
 

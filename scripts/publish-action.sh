@@ -1,18 +1,37 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-: "${VERSION:?release version required}"
-: "${PRERELEASE:?prerelease flag required}"
-[[ "${VERSION}" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)(-[0-9A-Za-z.-]+)?$ ]] || exit 1
+: "${version:?release version required}"
+: "${prerelease:?prerelease flag required}"
+: "${GITHUB_OUTPUT:?GitHub output file required}"
+[[ "${version}" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)(-[0-9A-Za-z.-]+)?$ ]] || exit 1
 major=${BASH_REMATCH[1]}
 minor=${BASH_REMATCH[2]}
 source=$(git rev-parse HEAD)
-refs=$(git ls-remote origin refs/heads/actions "refs/tags/v${VERSION}" "refs/tags/v${major}" "refs/tags/v${major}.${minor}")
+refs=$(git ls-remote origin refs/heads/actions "refs/tags/v${version}" "refs/tags/v${major}" "refs/tags/v${major}.${minor}")
 remote_oid() { awk -v ref="$1" '$2 == ref { print $1 }' <<<"${refs}"; }
-[[ -z "$(remote_oid "refs/tags/v${VERSION}")" ]] || {
-	echo "version tag already exists" >&2
+
+index_dir=$(mktemp -d)
+trap 'rm -rf "${index_dir}"' EXIT
+export GIT_INDEX_FILE="${index_dir}/index"
+git --work-tree="${1:-release}" add -A
+tree=$(git write-tree)
+unset GIT_INDEX_FILE
+
+version_tag=$(remote_oid "refs/tags/v${version}")
+if [[ -n "${version_tag}" ]]; then
+	git fetch --no-tags origin "refs/tags/v${version}"
+	published=$(git rev-parse --verify "FETCH_HEAD^{commit}")
+	published_tree=$(git rev-parse "${published}^{tree}")
+	published_source=$(git rev-parse "${published}^1")
+	if [[ "${published_tree}" == "${tree}" && "${published_source}" == "${source}" ]]; then
+		echo "v${version} already holds this build of ${source}"
+		echo "commit=${published}" >>"${GITHUB_OUTPUT}"
+		exit 0
+	fi
+	echo "v${version} already exists with a different build or source" >&2
 	exit 1
-}
+fi
 
 parents=(-p "${source}")
 previous=$(remote_oid refs/heads/actions)
@@ -23,27 +42,22 @@ if [[ -n "${previous}" ]]; then
 	parents+=(-p "${previous}")
 fi
 
-if [[ "${PRERELEASE}" != true ]]; then
+if [[ "${prerelease}" != true ]]; then
 	latest=$(git tag --list --sort=-version:refname | sed -nE '/^v[0-9]+\.[0-9]+\.[0-9]+$/p' | head -n 1)
-	if [[ -n "${latest}" && "$(printf '%s\n' "${latest#v}" "${VERSION}" | sort -V | tail -n 1)" != "${VERSION}" ]]; then
+	newest=$(printf '%s\n' "${latest#v}" "${version}" | sort -V | tail -n 1)
+	if [[ -n "${latest}" && "${newest}" != "${version}" ]]; then
 		echo "refusing to move stable aliases backwards from ${latest}" >&2
 		exit 1
 	fi
 fi
 
-index_dir=$(mktemp -d)
-trap 'rm -rf "${index_dir}"' EXIT
-export GIT_INDEX_FILE="${index_dir}/index"
-git --work-tree=release add -A
-tree=$(git write-tree)
-unset GIT_INDEX_FILE
-commit=$(git commit-tree "${tree}" "${parents[@]}" -m "actions-shells v${VERSION}" -m "Built from ${source}.")
-git tag -a "v${VERSION}" -m "actions-shells v${VERSION}" "${commit}"
-leases=("--force-with-lease=refs/heads/actions:${previous}" "--force-with-lease=refs/tags/v${VERSION}:")
-push_refs=("${commit}:refs/heads/actions" "refs/tags/v${VERSION}")
-if [[ "${PRERELEASE}" != true ]]; then
+commit=$(git commit-tree "${tree}" "${parents[@]}" -m "actions-shells v${version}" -m "Built from ${source}.")
+git tag -a "v${version}" -m "actions-shells v${version}" "${commit}"
+leases=("--force-with-lease=refs/heads/actions:${previous}" "--force-with-lease=refs/tags/v${version}:")
+push_refs=("${commit}:refs/heads/actions" "refs/tags/v${version}")
+if [[ "${prerelease}" != true ]]; then
 	for alias in "v${major}.${minor}" "v${major}"; do
-		git tag -f -a "${alias}" -m "actions-shells ${alias} -> v${VERSION}" "${commit}"
+		git tag -f -a "${alias}" -m "actions-shells ${alias} -> v${version}" "${commit}"
 		leases+=("--force-with-lease=refs/tags/${alias}:$(remote_oid "refs/tags/${alias}")")
 		push_refs+=("refs/tags/${alias}")
 	done

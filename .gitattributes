@@ -1,0 +1,7 @@
+/CHANGELOG.md export-subst
+/package.json export-subst
+/packages/actions-shells/actions-shells.mjs export-subst
+/packages/actions-shells/package.json export-subst
+/src/cli.ts export-subst
+/src/index.ts export-subst
+/src/setup.ts export-subst
