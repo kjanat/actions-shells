@@ -1,6 +1,7 @@
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { UserConfig } from 'tsdown';
+import type { TsdownPlugin, UserConfig } from 'tsdown';
 import { defineConfig } from 'tsdown';
 import { parseDocument } from 'yaml';
 
@@ -15,7 +16,36 @@ if (typeof actionRuntime !== 'string' || !/^node\d+$/.test(actionRuntime)) {
 	);
 }
 
+const gitArchiveFormatPlaceholder = /\$Format:([^$]+)\$/g;
+const gitLogFieldsByFormat = new Map<string, string>();
+
+function gitLogFieldOfTheCheckedOutCommit(format: string): string {
+	let field = gitLogFieldsByFormat.get(format);
+	if (field === undefined) {
+		field = execFileSync(
+			'git',
+			['-C', import.meta.dirname, 'log', '-1', `--format=${format}`, 'HEAD'],
+			{ encoding: 'utf8' },
+		).trimEnd();
+		gitLogFieldsByFormat.set(format, field);
+	}
+	return field;
+}
+
+const expandGitArchiveFormatPlaceholdersLeftInACheckoutPlugin: TsdownPlugin = {
+	name: 'expand-git-archive-format-placeholders-left-in-a-checkout',
+	transform(code: string) {
+		if (!code.includes('$Format:')) return null;
+		return code.replace(
+			gitArchiveFormatPlaceholder,
+			(_placeholder: string, format: string) =>
+				gitLogFieldOfTheCheckedOutCommit(format),
+		);
+	},
+};
+
 const sharedBundleOptions = {
+	plugins: [expandGitArchiveFormatPlaceholdersLeftInACheckoutPlugin],
 	target: actionRuntime,
 	deps: { onlyBundle: false },
 	loader: { '.ps1': 'text' },

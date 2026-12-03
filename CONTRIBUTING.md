@@ -4,7 +4,7 @@
 
 - `src/` — TypeScript sources. `cli.ts` is the `actions-shell` executable and the GitHub Action entry point, and `setup.ts` the npm `setup-actions-shells` executable. Each runtime adapter has its own file under `src/runtimes/`, with registration in `src/runtimes/index.ts`.
 - `test/unit` — no runtimes needed. `test/integration` — spawns the built `dist/cli.mjs` against every runtime it can find on `PATH` and skips the rest.
-- `tsdown.config.ts` — builds the npm package into `dist` and the GitHub Action into one `action.mjs` next to `action.yml`. Each bundle starts with the `/*! */` header of its entry file.
+- `tsdown.config.ts` — builds the npm package into `dist` and the GitHub Action into one `action.mjs` next to `action.yml`. Each bundle starts with the `/*! */` header of its entry file. Git expands the `$Format:…$` placeholders listed in `.gitattributes` in archives; in a checkout the build fills the bundle headers from `git log`.
 
 ```sh
 pnpm install

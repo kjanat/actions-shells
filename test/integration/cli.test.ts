@@ -6,7 +6,13 @@
 import { aliasesFor, resolveRuntime } from '#registry';
 import { resolveCommand } from '#run';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+	existsSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -290,6 +296,25 @@ describe('actions-shell <runtime> <file>', () => {
 		expect(r.stderr).toContain('julia');
 		expect(r.stderr).toContain('doctor');
 	});
+});
+
+it('fills the bundle headers with the checked-out commit', () => {
+	const head = spawnSync('git', ['-C', ROOT, 'log', '-1', '--format=%H%n%cI'], {
+		encoding: 'utf8',
+	});
+	expect(head.status, head.stderr).toBe(0);
+	const [commit, commitDate] = head.stdout.trim().split('\n');
+	for (const bundle of [
+		'dist/cli.mjs',
+		'dist/index.mjs',
+		'dist/setup.mjs',
+		'action.mjs',
+	]) {
+		const source = readFileSync(path.join(ROOT, bundle), 'utf8');
+		expect(source, bundle).toContain(`@gitRef ${commit}`);
+		expect(source, bundle).toContain(`@commitDate ${commitDate}`);
+		expect(source, bundle).not.toContain('$Format:');
+	}
 });
 
 describe('introspection', () => {
