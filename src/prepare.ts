@@ -1,5 +1,5 @@
 import type { InputSpec } from '#types';
-import { copyFileSync, linkSync, rmSync } from 'node:fs';
+import { constants, copyFileSync, linkSync, rmSync } from 'node:fs';
 
 export interface PreparedSource {
 	/** Path to hand to the runtime, or `"-"` when streaming via stdin. */
@@ -31,10 +31,29 @@ export function prepareSource(
 	const target = original + input.extension;
 	try {
 		linkSync(original, target);
-	} catch {
-		copyFileSync(original, target);
+	} catch (error) {
+		if (isAlreadyExists(error)) throw new PreparedSourceExistsError(target);
+		try {
+			copyFileSync(original, target, constants.COPYFILE_EXCL);
+		} catch (copyError) {
+			if (isAlreadyExists(copyError)) {
+				throw new PreparedSourceExistsError(target);
+			}
+			throw copyError;
+		}
 	}
 	return { path: target, original, created: true, useStdin: false };
+}
+
+export class PreparedSourceExistsError extends Error {
+	constructor(readonly target: string) {
+		super(`actions-shell: refusing to replace existing ${target}`);
+		this.name = 'PreparedSourceExistsError';
+	}
+}
+
+function isAlreadyExists(error: unknown): boolean {
+	return error instanceof Error && 'code' in error && error.code === 'EEXIST';
 }
 
 export function cleanupSource(prepared: PreparedSource, keep: boolean): void {

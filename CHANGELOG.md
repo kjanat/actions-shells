@@ -18,6 +18,10 @@ Changes are grouped by release, newest first. Release dates use UTC.
 - **Breaking:** `ACTIONS_SHELL_DEBUG`, `ACTIONS_SHELL_KEEP` and the `doctor` input accept `true`/`false`, `1`/`0` and `yes`/`no`. Any other value stops the command with exit code 2 before the script runs.
 - **Breaking:** An `ACTIONS_SHELL_<RUNTIME>_ARGS` value with an unterminated quote stops the command with exit code 2 before the script runs.
 
+### Fixed
+
+- Stop with an error when the step file's sibling with the runtime's extension already exists, instead of overwriting that file and deleting it after the step.
+
 ## [0.3.0] - 2026-12-01
 
 ### Added

@@ -1,4 +1,8 @@
-import { cleanupSource, prepareSource } from '#prepare';
+import {
+	cleanupSource,
+	PreparedSourceExistsError,
+	prepareSource,
+} from '#prepare';
 import {
 	existsSync,
 	mkdtempSync,
@@ -55,6 +59,28 @@ describe('prepareSource', () => {
 		const p = prepareSource(f, { kind: 'file', extension: '.rs' });
 		expect(p.path).toBe(f);
 		expect(p.created).toBe(false);
+	});
+
+	it('refuses to replace an existing sibling and leaves it in place', () => {
+		const f = path.join(dir, 'abc');
+		writeFileSync(f, 'new');
+		writeFileSync(`${f}.go`, 'existing');
+		expect(() => prepareSource(f, { kind: 'file', extension: '.go' })).toThrow(
+			PreparedSourceExistsError,
+		);
+		expect(readFileSync(`${f}.go`, 'utf8')).toBe('existing');
+	});
+
+	it('leaves the sibling to the run that created it', () => {
+		const f = path.join(dir, 'abc');
+		writeFileSync(f, 'package main');
+		const owner = prepareSource(f, { kind: 'file', extension: '.go' });
+		expect(() => prepareSource(f, { kind: 'file', extension: '.go' })).toThrow(
+			PreparedSourceExistsError,
+		);
+		expect(readFileSync(owner.path, 'utf8')).toBe('package main');
+		cleanupSource(owner, false);
+		expect(existsSync(owner.path)).toBe(false);
 	});
 
 	it('marks stdin runtimes', () => {
