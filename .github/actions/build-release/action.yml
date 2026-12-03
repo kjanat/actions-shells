@@ -13,7 +13,7 @@ runs:
     - name: Export the checked-out source as a Git archive
       shell: bash
       env: { source_dir: '${{ runner.temp }}/source' }
-      working-directory: ${{ github.action_path }}/../../..
+      working-directory: ${{ github.workspace }}
       run: |
         rm -rf "${source_dir}"
         mkdir -p "${source_dir}"

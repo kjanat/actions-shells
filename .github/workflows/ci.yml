@@ -28,11 +28,11 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: *Checkout
-      - uses: ./.github/actions/build-release
+      - uses: $/.github/actions/build-release
         id: first_build
       - name: Keep the first build's checksums
         run: cp "${RUNNER_TEMP}/release/SHA256SUMS" "${RUNNER_TEMP}/first-build-SHA256SUMS"
-      - uses: ./.github/actions/build-release
+      - uses: $/.github/actions/build-release
         id: second_build
       - name: Compare both builds
         env:
