@@ -178,16 +178,6 @@ jobs:
         shell: actions-shell swift {0}
         run: print("swift says hi")
 
-      - name: python
-        shell: actions-shell python {0}
-        run: |
-          import sys
-
-          print("python", sys.version.split()[0])
-
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with: { python-version: '3.11' }
-
       - name: uv Python with inline dependencies
         shell: actions-shell uv-python3.11 {0}
         run: |
@@ -205,6 +195,13 @@ jobs:
           import sys
           assert sys.version_info[:2] == (3, 11)
           print("Python", sys.version)
+
+      - name: python
+        shell: actions-shell python {0}
+        run: |
+          import sys
+
+          print("python", sys.version.split()[0])
 
       - name: ruby
         shell: actions-shell ruby {0}
