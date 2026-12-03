@@ -6,6 +6,7 @@ import type {
 	RuntimePreparation,
 } from '#types';
 import { which } from '#which';
+import { command, flag, parse } from 'dreamcli';
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { closeSync, mkdtempSync, openSync, rmSync, unlinkSync } from 'node:fs';
@@ -33,35 +34,52 @@ function parseArch(value: string | undefined): Target | undefined {
 	}
 }
 
+const architectureFlag = (
+	name: string,
+	accepted: string,
+	parseAccepted: (value: string | undefined) => Target | undefined,
+) =>
+	flag.custom((raw: unknown): Target => {
+		const parsed = parseAccepted(typeof raw === 'string' ? raw : undefined);
+		if (!parsed) throw new Error(`--${name} expects ${accepted}.`);
+		return parsed;
+	});
+
+const visualStudioArchitectureOptions = command('visual-studio')
+	.flag('arch', architectureFlag('arch', 'x86, x64, arm, or arm64', parseArch))
+	.flag(
+		'host-arch',
+		architectureFlag('host-arch', 'x86, x64, or arm64', (value) => {
+			const parsed = parseArch(value);
+			return parsed === 'arm' ? undefined : parsed;
+		}),
+	);
+
+function isTarget(value: unknown): value is Target {
+	return value === 'x86' || value === 'x64' || value === 'arm64'
+		|| value === 'arm';
+}
+
+function isHost(value: unknown): value is Host {
+	return isTarget(value) && value !== 'arm';
+}
+
 export function visualStudioArgs(
 	args: readonly string[],
 	arch: string = process.arch,
 ): { host: Host; target: Target } {
 	const native = parseArch(arch);
-	let host = native && native !== 'arm' ? native : 'x86';
-	let target: Target | undefined;
-	for (let i = 0; i < args.length; i++) {
-		const [flag, ...values] = (args[i] ?? '').split('=');
-		if (flag !== '--arch' && flag !== '--host-arch') {
-			throw new Error(
-				`actions-shell: unknown Visual Studio option "${
-					args[i]
-				}". Use --arch or --host-arch.`,
-			);
-		}
-		const value = values.length ? values.join('=') : args[++i];
-		const parsed = parseArch(value);
-		if (!parsed || (flag === '--host-arch' && parsed === 'arm')) {
-			throw new Error(
-				`actions-shell: ${flag} expects ${
-					flag === '--arch' ? 'x86, x64, arm, or arm64' : 'x86, x64, or arm64'
-				}.`,
-			);
-		}
-		if (flag === '--host-arch' && parsed !== 'arm') host = parsed;
-		else target = parsed;
-	}
-	return { host, target: target ?? host };
+	const { flags } = parse(visualStudioArchitectureOptions.schema, args, {
+		caseParity: false,
+	});
+	const requestedHost = flags['host-arch'];
+	const requestedTarget = flags['arch'];
+	const host = isHost(requestedHost)
+		? requestedHost
+		: native && native !== 'arm'
+		? native
+		: 'x86';
+	return { host, target: isTarget(requestedTarget) ? requestedTarget : host };
 }
 
 function visualStudioEnvironment(

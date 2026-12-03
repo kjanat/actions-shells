@@ -56,10 +56,12 @@ describe('Visual Studio architectures', () => {
 	});
 
 	it.each([
-		[['--arch'], '--arch expects'],
-		[['--arch', 'wasm32'], '--arch expects'],
-		[['--host-arch', 'arm'], '--host-arch expects'],
-		[['--other'], 'unknown Visual Studio option'],
+		[['--arch'], 'Flag --arch requires a value'],
+		[['--arch', 'wasm32'], '--arch expects x86, x64, arm, or arm64.'],
+		[['--host-arch', 'arm'], '--host-arch expects x86, x64, or arm64.'],
+		[['--other'], 'Unknown flag --other'],
+		[['--hostArch=x64'], 'Unknown flag --hostArch'],
+		[['x64'], 'Unexpected positional argument: x64'],
 	])('rejects invalid arguments %j', (args, message) => {
 		expect(() => visualStudioArgs(args)).toThrow(message);
 	});
