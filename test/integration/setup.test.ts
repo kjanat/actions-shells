@@ -147,6 +147,47 @@ describe('GitHub Action bundle', () => {
 		);
 	});
 
+	it('applies command overrides to a versioned runtime named in the runtimes input', () => {
+		const action = path.join(dir, 'action.mjs');
+		copyFileSync(path.join(ROOT, 'action.mjs'), action);
+		const missingPython = path.join(dir, 'missing-python');
+
+		const { result } = runAsGitHubActionMain(
+			action,
+			{ doctor: 'true', runtimes: 'node, py3.11' },
+			{ ACTIONS_SHELL_PYTHON3_11_COMMAND: missingPython },
+		);
+		expect(result.status, result.stderr + result.stdout).toBe(1);
+		expect(result.stdout).toContain(missingPython);
+		expect(result.stdout).toContain('::error::runtimes not ready: py3.11');
+	});
+
+	it('applies command overrides to a versioned runtime named in an attached runtimes flag', () => {
+		const action = path.join(dir, 'action.mjs');
+		copyFileSync(path.join(ROOT, 'action.mjs'), action);
+		const missingPython = path.join(dir, 'missing-python');
+
+		const result = spawnSync(
+			process.execPath,
+			[action, '--doctor', '--runtimes=node,py3.11'],
+			{
+				encoding: 'utf8',
+				env: {
+					...environmentWithoutActionInputs(),
+					RUNNER_TEMP: dir,
+					GITHUB_PATH: path.join(dir, 'github_path'),
+					GITHUB_ENV: path.join(dir, 'github_env'),
+					GITHUB_OUTPUT: path.join(dir, 'github_output'),
+					ACTIONS_SHELL_PYTHON3_11_COMMAND: missingPython,
+				},
+				windowsHide: true,
+			},
+		);
+		expect(result.status, result.stderr + result.stdout).toBe(1);
+		expect(result.stdout).toContain(missingPython);
+		expect(result.stdout).toContain('::error::runtimes not ready: py3.11');
+	});
+
 	it('installs nothing outside the action process, where the runner provides no inputs', () => {
 		const action = path.join(dir, 'action.mjs');
 		copyFileSync(path.join(ROOT, 'action.mjs'), action);

@@ -9,7 +9,10 @@ import {
 	passRuntimeFlagsThroughToTheRuntimePlugin,
 	runRuntimeScriptCommand,
 } from '#commands/run-runtime-script';
-import { setupGitHubActionCommand } from '#commands/setup-github-action';
+import {
+	setupGitHubActionCommand,
+	splitCommaOrSpaceSeparatedRuntimeNames,
+} from '#commands/setup-github-action';
 import pkg from '#pkg' with { type: 'json' };
 import { aliasesFor, allRuntimes, resolveRuntime } from '#registry';
 import type { RuntimeAdapter } from '#types';
@@ -36,11 +39,15 @@ export async function runActionsShellCli(
 	) {
 		runtimeAdaptersByCommandName.set(selector, versionedRuntime);
 	}
+	const runtimesNamedByTheArgumentsOrTheActionRuntimesInput = [
+		...commandLineArguments.flatMap((argument) => argument.split('=')),
+		process.env['INPUT_RUNTIMES'] ?? '',
+	]
+		.flatMap(splitCommaOrSpaceSeparatedRuntimeNames)
+		.flatMap((runtimeName) => resolveRuntime(runtimeName) ?? []);
 	const runtimes = [
 		...runtimeAdaptersByCommandName.values(),
-		...commandLineArguments.flatMap((argument) =>
-			resolveRuntime(argument) ?? []
-		),
+		...runtimesNamedByTheArgumentsOrTheActionRuntimesInput,
 	];
 	const executionSettings =
 		await readExecutionSettingsKeepingTheValidationError([

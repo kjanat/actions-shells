@@ -7,11 +7,15 @@ import type { ExecutionSettings } from '#execution-settings';
 import { installActionsShellShims } from '#install-actions-shell';
 import { command, flag } from 'dreamcli';
 
+export const splitCommaOrSpaceSeparatedRuntimeNames = (
+	runtimeNameListText: string,
+): string[] => runtimeNameListText.split(/[\s,]+/).filter(Boolean);
+
 const runtimeNameList = flag.custom((raw: unknown): string[] => {
 	if (typeof raw !== 'string') {
 		throw new Error('Expected a comma- or space-separated list of runtimes');
 	}
-	return raw.split(/[\s,]+/).filter(Boolean);
+	return splitCommaOrSpaceSeparatedRuntimeNames(raw);
 });
 
 export const setupGitHubActionCommand = (
