@@ -26,6 +26,23 @@
 			"rangeStrategy": "replace"
 		},
 		{
+			"description": "Wait for mise's Kotlin release cooldown before opening a PR.",
+			"matchManagers": [
+				"asdf"
+			],
+			"matchFileNames": [
+				".tool-versions"
+			],
+			"matchDatasources": [
+				"github-releases"
+			],
+			"matchPackageNames": [
+				"JetBrains/kotlin"
+			],
+			"minimumReleaseAge": "1 day",
+			"internalChecksFilter": "strict"
+		},
+		{
 			"matchUpdateTypes": ["patch"],
 			"matchJsonata": ["$not(isVulnerabilityAlert = true)"],
 			"enabled": false
