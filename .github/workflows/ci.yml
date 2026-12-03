@@ -15,10 +15,11 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: &Checkout actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - parallel: &PnpmRunner
-          - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
-            with: { cache: true, install: false }
-          - uses: kjanat/runner@b32ea932a1813ae0be44e755c16df9f9f5ca86a4 # v0.28.0
+      - &PnpmSetup
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with: { cache: true, install: false }
+      - &Runner
+        uses: kjanat/runner@b32ea932a1813ae0be44e755c16df9f9f5ca86a4 # v0.28.0
       - run: runner i -pf lint typecheck build test:unit
 
   release-build:
@@ -55,7 +56,8 @@ jobs:
         os: [ubuntu-26.04, macos-latest, windows-latest]
     steps:
       - uses: *Checkout
-      - parallel: *PnpmRunner
+      - *PnpmSetup
+      - *Runner
       - run: runner i -f build
 
       # runtimes (this action does not install any of these on purpose)
@@ -75,19 +77,18 @@ jobs:
           install_args: >-
             uv java kotlin cargo:rust-script deno bun python golang
             ${{ case(runner.os != 'Windows', 'lua', '') }}
-      - parallel:
-          - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-            with: { dotnet-version: 10.0.x }
-          - uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1
-            with: { ruby-version: '3.4' }
-          - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
-            with: { php-version: '8.4' }
-          - uses: julia-actions/setup-julia@da908477b5db94c10ffce8cfea9f2b3b9d5db687 # v3.0.3
-            with: { version: '1' }
-          - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
-            with: { use-public-rspm: true }
-          - uses: shogo82148/actions-setup-perl@eebc5c886de14ebbfcd2493d49a12007d2c30477 # v1.44.5
-            with: { perl-version: '5' }
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { dotnet-version: 10.0.x }
+      - uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1
+        with: { ruby-version: '3.4' }
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with: { php-version: '8.4' }
+      - uses: julia-actions/setup-julia@da908477b5db94c10ffce8cfea9f2b3b9d5db687 # v3.0.3
+        with: { version: '1' }
+      - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+        with: { use-public-rspm: true }
+      - uses: shogo82148/actions-setup-perl@eebc5c886de14ebbfcd2493d49a12007d2c30477 # v1.44.5
+        with: { perl-version: '5' }
 
       # integration tests spawn dist/cli.mjs against every runtime found on PATH
       - run: run -- vitest run test/integration
@@ -95,142 +96,141 @@ jobs:
       # the real thing: use the action from this checkout, then `shell:` steps
       - { uses: ./, with: { doctor: true } }
 
-      - parallel:
-          - name: PowerShell profile
-            shell: actions-shell pwsh {0}
-            run: Write-Output "PowerShell on $($PSVersionTable.Platform)"
+      - name: PowerShell profile
+        shell: actions-shell pwsh {0}
+        run: Write-Output "PowerShell on $($PSVersionTable.Platform)"
 
-          - name: bash profile
-            shell: actions-shell bash {0}
-            run: printf 'Bash on %s\n' "${OSTYPE}"
+      - name: bash profile
+        shell: actions-shell bash {0}
+        run: printf 'Bash on %s\n' "${OSTYPE}"
 
-          - name: rust-script
-            shell: actions-shell rust-script {0}
-            run: println!("Ferris has entered CI on {}", std::env::consts::OS);
+      - name: rust-script
+        shell: actions-shell rust-script {0}
+        run: println!("Ferris has entered CI on {}", std::env::consts::OS);
 
-          - name: rust-script with embedded cargo manifest
-            shell: actions-shell rust {0}
-            run: |
-              //! ```cargo
-              //! [dependencies]
-              //! serde_json = "1"
-              //! ```
-              fn main() {
-                let value: serde_json::Value = serde_json::from_str(r#"{"hello":"world"}"#).unwrap();
-                println!("{value}");
-              }
+      - name: rust-script with embedded cargo manifest
+        shell: actions-shell rust {0}
+        run: |
+          //! ```cargo
+          //! [dependencies]
+          //! serde_json = "1"
+          //! ```
+          fn main() {
+            let value: serde_json::Value = serde_json::from_str(r#"{"hello":"world"}"#).unwrap();
+            println!("{value}");
+          }
 
-          - name: cargo -Zscript
-            shell: actions-shell cargo-script {0}
-            run: |
-              ---cargo
-              [package]
-              edition = "2024"
-              ---
-              fn main() {
-                println!("cargo script says hi");
-              }
+      - name: cargo -Zscript
+        shell: actions-shell cargo-script {0}
+        run: |
+          ---cargo
+          [package]
+          edition = "2024"
+          ---
+          fn main() {
+            println!("cargo script says hi");
+          }
 
-          - name: go
-            shell: actions-shell go {0}
-            run: |
-              package main
+      - name: go
+        shell: actions-shell go {0}
+        run: |
+          package main
 
-              import (
-                "fmt"
-                "os"
-              )
+          import (
+            "fmt"
+            "os"
+          )
 
-              func main() {
-                fmt.Println("go says hi from", os.Getenv("RUNNER_OS"))
-              }
+          func main() {
+            fmt.Println("go says hi from", os.Getenv("RUNNER_OS"))
+          }
 
-          - name: deno
-            shell: actions-shell deno {0}
-            run: |
-              const sha: string = Deno.env.get("GITHUB_SHA") ?? "";
-              console.log("deno", Deno.version.deno, sha.slice(0, 7));
+      - name: deno
+        shell: actions-shell deno {0}
+        run: |
+          const sha: string = Deno.env.get("GITHUB_SHA") ?? "";
+          console.log("deno", Deno.version.deno, sha.slice(0, 7));
 
-          - name: bun
-            shell: actions-shell bun {0}
-            run: |
-              const n: number = 42;
-              console.log("bun", Bun.version, n);
+      - name: bun
+        shell: actions-shell bun {0}
+        run: |
+          const n: number = 42;
+          console.log("bun", Bun.version, n);
 
-          - name: node
-            shell: actions-shell node {0}
-            run: console.log("node", process.version, process.env.GITHUB_REPOSITORY);
+      - name: node
+        shell: actions-shell node {0}
+        run: console.log("node", process.version, process.env.GITHUB_REPOSITORY);
 
-          - name: csharp
-            shell: actions-shell csharp {0}
-            run: Console.WriteLine($"C# on {Environment.OSVersion.Platform}");
+      - name: csharp
+        shell: actions-shell csharp {0}
+        run: Console.WriteLine($"C# on {Environment.OSVersion.Platform}");
 
-          - name: fsharp
-            shell: actions-shell fsharp {0}
-            run: printfn "F# says hi"
+      - name: fsharp
+        shell: actions-shell fsharp {0}
+        run: printfn "F# says hi"
 
-          - name: kotlin
-            shell: actions-shell kotlin {0}
-            run: println("kotlin says hi from ${System.getenv("RUNNER_OS")}")
+      - name: kotlin
+        shell: actions-shell kotlin {0}
+        run: println("kotlin says hi from ${System.getenv("RUNNER_OS")}")
 
-          - name: swift
-            if: runner.os == 'macOS' # macOS runners ship Swift; no setup action needed
-            shell: actions-shell swift {0}
-            run: print("swift says hi")
+      - name: swift
+        if: runner.os == 'macOS' # macOS runners ship Swift; no setup action needed
+        shell: actions-shell swift {0}
+        run: print("swift says hi")
 
-          - name: uv Python with inline dependencies
-            shell: actions-shell uv-python3.11 {0}
-            run: |
-              # /// script
-              # dependencies = ["idna==3.11"]
-              # ///
-              import sys
-              import idna
-              assert sys.version_info[:2] == (3, 11)
-              print(idna.encode("münich.example").decode())
+      - name: uv Python with inline dependencies
+        shell: actions-shell uv-python3.11 {0}
+        run: |
+          # /// script
+          # dependencies = ["idna==3.11"]
+          # ///
+          import sys
+          import idna
+          assert sys.version_info[:2] == (3, 11)
+          print(idna.encode("münich.example").decode())
 
-          - name: Python version selection
-            shell: actions-shell py3.11 {0}
-            run: |
-              import sys
-              assert sys.version_info[:2] == (3, 11)
-              print("Python", sys.version)
+      - name: Python version selection
+        shell: actions-shell py3.11 {0}
+        run: |
+          import sys
+          assert sys.version_info[:2] == (3, 11)
+          print("Python", sys.version)
 
-          - name: python
-            shell: actions-shell python {0}
-            run: |
-              import sys
+      - name: python
+        shell: actions-shell python {0}
+        run: |
+          import sys
 
-              print("python", sys.version.split()[0])
+          print("python", sys.version.split()[0])
 
-          - name: ruby
-            shell: actions-shell ruby {0}
-            run: 'puts "ruby #{RUBY_VERSION}"'
+      - name: ruby
+        shell: actions-shell ruby {0}
+        run: 'puts "ruby #{RUBY_VERSION}"'
 
-          - name: perl
-            shell: actions-shell perl {0}
-            run: print "perl $^V\n";
+      - name: perl
+        shell: actions-shell perl {0}
+        run: print "perl $^V\n";
 
-          - name: php
-            shell: actions-shell php {0}
-            run: <?php echo "php " . PHP_VERSION . "\n";
+      - name: php
+        shell: actions-shell php {0}
+        run: <?php echo "php " . PHP_VERSION . "\n";
 
-          - name: lua
-            if: runner.os != 'Windows'
-            shell: actions-shell lua {0}
-            run: print("lua " .. _VERSION)
+      - name: lua
+        if: runner.os != 'Windows'
+        shell: actions-shell lua {0}
+        run: print("lua " .. _VERSION)
 
-          - name: julia
-            shell: actions-shell julia {0}
-            run: println("julia ", VERSION)
+      - name: julia
+        shell: actions-shell julia {0}
+        run: println("julia ", VERSION)
 
-          - name: r
-            shell: actions-shell r {0}
-            run: cat("R", R.version.string, "\n")
+      - name: r
+        shell: actions-shell r {0}
+        run: cat("R", R.version.string, "\n")
 
-          - name: runtime args before {0}
-            shell: actions-shell deno --no-check {0}
-            run: console.log("deno --no-check works");
+      - name: runtime args before {0}
+        shell: actions-shell deno --no-check {0}
+        run: console.log("deno --no-check works");
 
       - name: exit codes propagate
         id: fail
@@ -253,7 +253,8 @@ jobs:
     defaults: { run: { shell: 'actions-shell rust-script {0}' } }
     steps:
       - uses: *Checkout
-      - parallel: *PnpmRunner
+      - *PnpmSetup
+      - *Runner
       - run: runner i -f build
         shell: pnpx @kjanat/actions-shells@0.3.0 bash {0}
       - uses: *RustStable
@@ -274,7 +275,8 @@ jobs:
     defaults: { run: { shell: 'pnpx @kjanat/actions-shells@0.3.0 msys2 {0}' } }
     steps:
       - uses: *Checkout
-      - parallel: *PnpmRunner
+      - *PnpmSetup
+      - *Runner
       - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2
         with: { msystem: UCRT64, location: '${{ runner.temp }}/actions-shells-msys2' }
       - shell: pnpx @kjanat/actions-shells@0.3.0 pwsh {0}
@@ -305,7 +307,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: *Checkout
-      - parallel: *PnpmRunner
+      - *PnpmSetup
+      - *Runner
       - run: runner i -f build
       - { uses: ./, with: { doctor: true, runtimes: 'vs-pwsh, vs-cmd' } }
       - name: Run Windows profile tests
@@ -343,7 +346,8 @@ jobs:
     runs-on: windows-11-arm
     steps:
       - uses: *Checkout
-      - parallel: *PnpmRunner
+      - *PnpmSetup
+      - *Runner
       - run: runner i -f build
       - uses: ./
       - name: Compile and link with the ARM64-hosted toolchain
@@ -368,7 +372,8 @@ jobs:
           - { target: x86_64-unknown-linux-musl, arch: x86_64 }
     steps:
       - uses: *Checkout
-      - parallel: *PnpmRunner
+      - *PnpmSetup
+      - *Runner
       - run: runner i -f build
       - uses: *RustStable
       - uses: kjanat/mise-action@f60f3913dadcd73bd6bc07982ece93d705bf74bc # v6
