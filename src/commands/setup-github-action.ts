@@ -7,6 +7,7 @@ import type { ExecutionSettings } from '#execution-settings';
 import { installActionsShellShims } from '#install-actions-shell';
 import { command, flag } from 'dreamcli';
 
+// Becomes a regex `.split()` delimiter with https://github.com/kjanat/dreamcli/issues/344.
 export const splitCommaOrSpaceSeparatedRuntimeNames = (
 	runtimeNameListText: string,
 ): string[] => runtimeNameListText.split(/[\s,]+/).filter(Boolean);

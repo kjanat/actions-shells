@@ -56,6 +56,7 @@ export const runRuntimeScriptCommand = (
 			}
 		});
 
+// Becomes a passthrough variadic argument with https://github.com/kjanat/dreamcli/issues/345.
 export const passRuntimeFlagsThroughToTheRuntimePlugin = (
 	runtimeAdaptersByCommandName: ReadonlyMap<string, RuntimeAdapter>,
 ) =>

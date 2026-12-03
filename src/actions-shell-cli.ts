@@ -30,6 +30,7 @@ export async function runActionsShellCli(
 	const runtimeAdaptersByCommandName = new Map<string, RuntimeAdapter>(
 		allRuntimes().map((adapter) => [adapter.name, adapter]),
 	);
+	// Becomes a command resolver with https://github.com/kjanat/dreamcli/issues/341.
 	const [selector = ''] = commandLineArguments;
 	const versionedRuntime = runtimeAdaptersByCommandName.has(selector)
 		? undefined
@@ -39,6 +40,7 @@ export async function runActionsShellCli(
 	) {
 		runtimeAdaptersByCommandName.set(selector, versionedRuntime);
 	}
+	// Becomes pattern env bindings with https://github.com/kjanat/dreamcli/issues/346.
 	const runtimesNamedByTheArgumentsOrTheActionRuntimesInput = [
 		...commandLineArguments.flatMap((argument) => argument.split('=')),
 		process.env['INPUT_RUNTIMES'] ?? '',

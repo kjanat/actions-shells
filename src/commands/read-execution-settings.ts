@@ -7,6 +7,7 @@ import { flag, isCLIError, plugin, readFlags } from 'dreamcli';
 
 const executionSettingsEnvPrefix = 'ACTIONS_SHELL_';
 
+// Becomes `.split({ env: 'shell' })` with https://github.com/kjanat/dreamcli/issues/340.
 export function splitShellWords(input: string): string[] {
 	const words: string[] = [];
 	let word = '';
@@ -54,6 +55,7 @@ async function readToolOverride(
 	return { command: command?.trim() || undefined, args: args ?? [] };
 }
 
+// Becomes CLI-wide flags with pattern env bindings with https://github.com/kjanat/dreamcli/issues/346.
 export async function readExecutionSettings(
 	tools: readonly RuntimeTool[],
 	env: NodeJS.ProcessEnv = process.env,
