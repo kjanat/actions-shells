@@ -21,6 +21,30 @@ jobs:
           - uses: kjanat/runner@b32ea932a1813ae0be44e755c16df9f9f5ca86a4 # v0.28.0
       - run: runner i -pf lint typecheck build test:unit
 
+  release-build:
+    name: release build is reproducible
+    needs: check
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: *Checkout
+      - uses: ./.github/actions/build-release
+        id: first_build
+      - name: Keep the first build's checksums
+        run: cp "${RUNNER_TEMP}/release/SHA256SUMS" "${RUNNER_TEMP}/first-build-SHA256SUMS"
+      - uses: ./.github/actions/build-release
+        id: second_build
+      - name: Compare both builds
+        env:
+          FIRST_BUILD_PACKAGES: ${{ steps.first_build.outputs.packages }}
+          SECOND_BUILD_PACKAGES: ${{ steps.second_build.outputs.packages }}
+        run: |
+          cmp "${RUNNER_TEMP}/first-build-SHA256SUMS" "${RUNNER_TEMP}/release/SHA256SUMS"
+          jq --exit-status --null-input \
+            --argjson first "${FIRST_BUILD_PACKAGES}" --argjson second "${SECOND_BUILD_PACKAGES}" \
+            '($first | map({name, integrity})) == ($second | map({name, integrity}))'
+          jq --exit-status --null-input --argjson packages "${SECOND_BUILD_PACKAGES}" \
+            --arg rev "$(git rev-parse HEAD)" '$packages | all(.manifest.rev == $rev)'
+
   e2e:
     name: e2e (${{ matrix.os }})
     needs: check
