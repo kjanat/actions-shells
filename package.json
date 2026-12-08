@@ -52,7 +52,7 @@
 		"vitest": "^5.1.0",
 		"yaml": "^2.9.1"
 	},
-	"packageManager": "pnpm@12.25.1",
+	"packageManager": "pnpm@12.26.0",
 	"engines": {
 		"node": ">=24"
 	},
@@ -63,7 +63,7 @@
 		},
 		"packageManager": {
 			"name": "pnpm",
-			"version": "12.25.1",
+			"version": "12.26.0",
 			"onFail": "error"
 		}
 	},
