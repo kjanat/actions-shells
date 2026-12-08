@@ -59,7 +59,7 @@ jobs:
       - uses: $/.github/actions/build-release
         id: package
 
-      - name: Reconcile existing package publications
+      - name: Check existing package publications
         id: npm_registry
         working-directory: ${{ runner.temp }}
         shell: pnpx @kjanat/actions-shells@0.3.0 node {0}
@@ -68,14 +68,55 @@ jobs:
           ${{ insert }}: ${{ steps.v.outputs }}
           ${{ insert }}: ${{ steps.package.outputs }}
         run: |
-          import { resolve } from 'node:path';
-          import { pathToFileURL } from 'node:url';
-          const script = pathToFileURL(resolve(process.env.GITHUB_WORKSPACE, 'scripts/check-package-publications.mjs'));
-          const { checkPackagePublications } = await import(script.href);
-          await checkPackagePublications();
+          import { appendFileSync } from 'node:fs';
+          const { version, channel, packages, GITHUB_OUTPUT, GITHUB_PACKAGES_TOKEN } = process.env;
+          const registryVersion = version.split('+', 1)[0];
+          const pkgs = JSON.parse(packages);
+          if (!Array.isArray(pkgs) || pkgs.length !== 2
+            || pkgs[0]?.name !== '@kjanat/actions-shells' || pkgs[1]?.name !== 'actions-shells') {
+            throw new Error('Expected the scoped and unscoped Actions Shells npm packages in dependency order');
+          }
+          for (const { name, version: packedVersion } of pkgs) {
+            if (packedVersion !== registryVersion) {
+              throw new Error(`The packed npm version ${packedVersion} for ${name} does not match ${registryVersion}`);
+            }
+          }
+
+          async function checkPublication(registry, name, integrity, authorization = {}) {
+            const response = await fetch(`${registry}/${encodeURIComponent(name)}`, {
+              headers: { accept: 'application/vnd.npm.install-v1+json', ...authorization },
+              cache: 'no-store',
+              signal: AbortSignal.timeout(15_000),
+            });
+            if (response.status === 404) {
+              await response.body?.cancel();
+              return 'missing-package';
+            }
+            if (response.status !== 200) {
+              throw new Error(`Could not check the ${registry} publication for ${name} (HTTP ${response.status})`);
+            }
+            const metadata = await response.json();
+            const published = metadata.versions[registryVersion];
+            if (!published) return 'missing-version';
+            if (published.dist?.integrity !== integrity) {
+              throw new Error(`The ${registry} archive for ${name}@${registryVersion} differs from the release archive`);
+            }
+            if (metadata['dist-tags']?.[channel] !== registryVersion) {
+              throw new Error(`The ${channel} dist-tag for ${name} on ${registry} does not point to ${registryVersion}`);
+            }
+            return 'published';
+          }
+
+          const [scoped, unscoped, githubPackages] = await Promise.all([
+            ...pkgs.map(({ name, integrity }) => checkPublication('https://registry.npmjs.org', name, integrity)),
+            checkPublication('https://npm.pkg.github.com', pkgs[0].name, pkgs[0].integrity, {
+              authorization: `Bearer ${GITHUB_PACKAGES_TOKEN}`,
+            }),
+          ]);
+          appendFileSync(GITHUB_OUTPUT, `scoped=${scoped}\nunscoped=${unscoped}\ngithub_packages=${githubPackages}\n`);
 
       - name: Publish scoped package to npmjs.org
-        if: ${{ steps.npm_registry.outputs.scoped == 'missing-package' || steps.npm_registry.outputs.scoped == 'missing-version' }}
+        if: ${{ steps.npm_registry.outputs.scoped != 'published' }}
         id: npm
         working-directory: ${{ runner.temp }}
         env:
@@ -112,7 +153,7 @@ jobs:
         run: pnpm publish "${TARBALL}" --registry=https://registry.npmjs.org --access=public --tag="${channel}"
 
       - name: Publish to GitHub Packages
-        if: ${{ steps.npm_registry.outputs.github_packages == 'missing-package' || steps.npm_registry.outputs.github_packages == 'missing-version' }}
+        if: ${{ steps.npm_registry.outputs.github_packages != 'published' }}
         id: github_packages
         working-directory: ${{ runner.temp }}
         env:
