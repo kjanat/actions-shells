@@ -62,12 +62,17 @@ jobs:
       - name: Reconcile existing package publications
         id: npm_registry
         working-directory: ${{ runner.temp }}
-        shell: bash
+        shell: pnpx @kjanat/actions-shells@0.3.0 node {0}
         env:
           GITHUB_PACKAGES_TOKEN: ${{ github.token }}
           ${{ insert }}: ${{ steps.v.outputs }}
           ${{ insert }}: ${{ steps.package.outputs }}
-        run: node "${GITHUB_WORKSPACE}/scripts/check-package-publications.mjs"
+        run: |
+          import { resolve } from 'node:path';
+          import { pathToFileURL } from 'node:url';
+          const script = pathToFileURL(resolve(process.env.GITHUB_WORKSPACE, 'scripts/check-package-publications.mjs'));
+          const { checkPackagePublications } = await import(script.href);
+          await checkPackagePublications();
 
       - name: Publish scoped package to npmjs.org
         if: ${{ steps.npm_registry.outputs.scoped == 'missing-package' || steps.npm_registry.outputs.scoped == 'missing-version' }}

@@ -127,7 +127,7 @@ export async function reconcilePublication(
 	);
 }
 
-async function main() {
+export async function checkPackagePublications() {
 	const { version, channel, packages, GITHUB_OUTPUT, GITHUB_PACKAGES_TOKEN } =
 		process.env;
 	if (
@@ -230,4 +230,4 @@ async function main() {
 
 if (
 	process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
-) await main();
+) await checkPackagePublications();
