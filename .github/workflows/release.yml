@@ -65,9 +65,8 @@ jobs:
         shell: bash
         env:
           GITHUB_PACKAGES_TOKEN: ${{ github.token }}
-          version: ${{ steps.v.outputs.version }}
-          channel: ${{ steps.v.outputs.channel }}
-          packages: ${{ steps.package.outputs.packages }}
+          ${{ insert }}: ${{ steps.v.outputs }}
+          ${{ insert }}: ${{ steps.package.outputs }}
         run: node "${GITHUB_WORKSPACE}/scripts/check-package-publications.mjs"
 
       - name: Publish scoped package to npmjs.org
