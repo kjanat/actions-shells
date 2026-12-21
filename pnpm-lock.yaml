@@ -186,8 +186,8 @@ importers:
   .:
     devDependencies:
       '@kjanat/fmt':
-        specifier: ^0.65.0
-        version: 0.65.0
+        specifier: ^0.71.0
+        version: 0.71.0
       '@types/node':
         specifier: ^24.0.0
         version: 24.19.4
@@ -195,8 +195,8 @@ importers:
         specifier: npm:@biomejs/biome@^2.6.7
         version: '@biomejs/biome@2.6.7'
       dreamcli:
-        specifier: npm:@kjanat/dreamcli@^5.7.0
-        version: '@kjanat/dreamcli@5.7.0'
+        specifier: npm:@kjanat/dreamcli@^5.9.0
+        version: '@kjanat/dreamcli@5.9.0'
       runner-run:
         specifier: ^0.28.0
         version: 0.28.0
@@ -312,105 +312,105 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@kjanat/dreamcli@5.7.0':
-    resolution: {integrity: sha512-m0LDuwVcfrCu/G2xtVxM4KgXFYuZvBGYcoZuZ8Kzolfp5ji6wuXkw+Zjvg9dhsG9LExESi8VjFpgP5a3hQSs0w==}
+  '@kjanat/dreamcli@5.9.0':
+    resolution: {integrity: sha512-NMdr+ZVKYh4EgIBfHO5sFGc/fdekzGf4vEVw0hHZAGUjX+OVb44lERW0HJgjWjGAOmTVvlquDlSsXTt42ofrfw==}
     engines: {bun: '>=1.3', deno: '>=2.6.0', node: '>=22.22.2'}
 
-  '@kjanat/fmt@0.65.0':
-    resolution: {integrity: sha512-NQ84xI1oS54cZtOnGQP6Ejz/AvF8lkcQ3SmGO81I0pM095Sluu7iiqQXWRaLPYSgQZ4MAq/bSQLUFjnVZXjnVA==}
+  '@kjanat/fmt@0.71.0':
+    resolution: {integrity: sha512-gwdkkliZtG98MT0XNEtQ5n1kcHZPtSJmTUQlmdAZSiXcqAo6qMIdSwuzBSkZvup6fVbpcMWE+qM1PEbqTeNPEQ==}
     hasBin: true
 
-  '@kprint/kprint-android-arm64@0.65.0':
-    resolution: {integrity: sha512-uk1/v2eSpskf6oT71+qWWyrMHOPme68AnEbxdC/6wdpxL1ib2hWvIWz4ukr8Ru61cjoQqe7enGu1r6QbP4ZssA==}
+  '@kprint/kprint-android-arm64@0.71.0':
+    resolution: {integrity: sha512-oE7z1AShLgYRYIyn3ZiR/nuS/EjCDllloXo6iZrdzUs0d9hygCm0vnVZ6KD3sivC02Oi2QUO5LI8eE9XxyvEaQ==}
     cpu: [arm64]
     os: [android]
 
-  '@kprint/kprint-android-x64@0.65.0':
-    resolution: {integrity: sha512-kqTavssppW2f1c/1u6PZ/JHi2YaR3iIqb2Mi1D2tXD/0cRJ7UtZ4bHojXBV3YYCZ22hQc+1bveWtf1Q9j1nkJQ==}
+  '@kprint/kprint-android-x64@0.71.0':
+    resolution: {integrity: sha512-QxKJnfTytltR911K0IuuhzGR/ebQnTfkfES4Q12dNv3RGZJQk2SDtzupfnCEOezeFuxlirrjB+eVglDvWCa1Ww==}
     cpu: [x64]
     os: [android]
 
-  '@kprint/kprint-darwin-arm64@0.65.0':
-    resolution: {integrity: sha512-2kwd8o/todjiwJjvUgxsKFwzrv5zZRL3q8A1iB1u/6rpSG7KRcXkQ/c7HaA6bDNv3AVeUvHj9SKrjohfhOd61Q==}
+  '@kprint/kprint-darwin-arm64@0.71.0':
+    resolution: {integrity: sha512-CGFIQLII5mDrQkKP0DJQsRGi3oy8P1GDLDRJqvk7HFLb0d+urP11CiDipPnq8ZykH5C68DIoO2hkYgZB5nhuqw==}
     cpu: [arm64]
     os: [darwin]
 
-  '@kprint/kprint-darwin-x64@0.65.0':
-    resolution: {integrity: sha512-bXJfuetBwSDdpP37whd27jLlzp14ak5bWNrxomvjOxFl+rTtEyBKzxl+x4SIbGLsAHh21FmtH2rf01t8j4pxUA==}
+  '@kprint/kprint-darwin-x64@0.71.0':
+    resolution: {integrity: sha512-Ir9DjilhS4aygACv1YhVRdcDQXUjwigfwU6nGBBx35ikbmjzSybBRWJKgHfsqOXk6wCLDaiwb4KnN+kaSWCaBg==}
     cpu: [x64]
     os: [darwin]
 
-  '@kprint/kprint-freebsd-x64@0.65.0':
-    resolution: {integrity: sha512-KlqpJQdDwHUndhgGidFNaePIfHZFQfpgzabFPMyyuKpo/JBYWZZ/lncabmD5b4gKCkt4fKWkzHUDdIlFSDx8nw==}
+  '@kprint/kprint-freebsd-x64@0.71.0':
+    resolution: {integrity: sha512-ZAub+2a3tlQaBqEaGoIOVV30Rlgx2aDd4RMdXCU0bR2H6dWyFnj6KST9+NAm/BaBupiyvE0/natyEUn1pQX9cQ==}
     cpu: [x64]
     os: [freebsd]
 
-  '@kprint/kprint-linux-arm64-glibc@0.65.0':
-    resolution: {integrity: sha512-5FXgbs8ztq9c09YgB9k4JjdfT/ozMurvqavUvYZkawdSZLYGmoqwOTmrevSXmEeeXF9hJrFmeEoc8W37CdvyTw==}
+  '@kprint/kprint-linux-arm64-glibc@0.71.0':
+    resolution: {integrity: sha512-ZfcOFss2dqTlcWhaHBNoq8Ys1pa7r7ZSzJPOUZf7AIqVZBInoDAZsprMDlLkkBpg38tdyFaNxUa5T9BPE2szbw==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@kprint/kprint-linux-arm64-musl@0.65.0':
-    resolution: {integrity: sha512-ADCUacZkv4SKaOAnsV6p3lG0tHv8rDpAJqBLxuBze8tCavF7kiKeNKK+XTmT7LNuvMaaKKOu6L2nadyTIHNXMQ==}
+  '@kprint/kprint-linux-arm64-musl@0.71.0':
+    resolution: {integrity: sha512-CxtJqBOz4jgn2W/h1C+xdN0z29IkGqyII+z/nWsYThhnMBuJ9qMTSF8Amkpa4ToXxAG9/1SlZY8xXxEas5lnJg==}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@kprint/kprint-linux-loong64-glibc@0.65.0':
-    resolution: {integrity: sha512-fZFZ1x3CKkKBolGm2ihnazhosfj35dFt1e1sQ36MpZ/zEYKWIe2VWQhi8ZNCeh/6CuANAsYngScGXrwufFiZFA==}
+  '@kprint/kprint-linux-loong64-glibc@0.71.0':
+    resolution: {integrity: sha512-pDnEMakdNqNlPhp0UTiz8d2m3L1kjian6uitkA5D1p5oBlFrAQt6jgNq/0n0xcvdz+2vJEcduVm1K+E63tGcBQ==}
     cpu: [loong64]
     os: [linux]
     libc: [glibc]
 
-  '@kprint/kprint-linux-loong64-musl@0.65.0':
-    resolution: {integrity: sha512-+p583gS1W5irrkqNYC0f3Xk+kmnKcBOgw9cCSqs7LdlwmQgS7f4JCtZO7wYg5HjBZjnimswU3ILTwKqcnpD22Q==}
+  '@kprint/kprint-linux-loong64-musl@0.71.0':
+    resolution: {integrity: sha512-PDg3NZ6K3sg3pBbhsX5ZyJ4O4XpwfHLYW8M5vL5nFg7v4778Tt1zE8MH0GhPhaHbUBC88hDU3ok/3quRnfWdsg==}
     cpu: [loong64]
     os: [linux]
     libc: [musl]
 
-  '@kprint/kprint-linux-ppc64-glibc@0.65.0':
-    resolution: {integrity: sha512-BFi3jlfFD4dgFMXHlZDT5G+9ux4MD5+yKTPE7KpDti2+B1hPaSSk6g/81fKFknK2OD/RJUsVf7+jCQENWkTs7g==}
+  '@kprint/kprint-linux-ppc64-glibc@0.71.0':
+    resolution: {integrity: sha512-GD3gRXBU06wfXZBu6LDm8sr/+8Dphb7knC64yIODhLwjZaWKOFf2DZiFg9sat3uyaNmeP3UbQgnbNEELtCrEuA==}
     cpu: [ppc64]
     os: [linux]
     libc: [glibc]
 
-  '@kprint/kprint-linux-ppc64-musl@0.65.0':
-    resolution: {integrity: sha512-KIHod9mt3XnNU0b6yA6Vk2C9JlSrqUBlOAfj+i4ZxZGs1thqJtS5MM1p/XA++CEZ4Hgy7t3Oq1kNf7oClYKajA==}
+  '@kprint/kprint-linux-ppc64-musl@0.71.0':
+    resolution: {integrity: sha512-1NgL5KiDuifMb7LjlB1cLBo7rmh+LtnYzh3XLthxt30CG/5pxWf5G0C93y/Lu23Op6/DPb7cixPOCn6yIOvWOw==}
     cpu: [ppc64]
     os: [linux]
     libc: [musl]
 
-  '@kprint/kprint-linux-riscv64-glibc@0.65.0':
-    resolution: {integrity: sha512-YyjDGHhIwkt0wG4uhAshv22kY4M7tdqWyLgC+Xi77lbJexqq5ByxlIxBCuzEGw+RYSTy/FVwEFwS30n5+6WKUQ==}
+  '@kprint/kprint-linux-riscv64-glibc@0.71.0':
+    resolution: {integrity: sha512-G+amMqU41LOrRyIG6ZFMWZL9ZV0/r+yQ1h7TNyVdyuscnj54PVeBxlI2Qrxk02o94lWngFJGDS8tlDQLwH9oRA==}
     cpu: [riscv64]
     os: [linux]
     libc: [glibc]
 
-  '@kprint/kprint-linux-x64-glibc@0.65.0':
-    resolution: {integrity: sha512-7XEZ8KaF8q0VQ5WtJt2/xCGaSUDGvzF307mmVbO66+S8UXQXo+nnxy4eOmZJO0EpX2tb61eQpBA6REljOZTz/g==}
+  '@kprint/kprint-linux-x64-glibc@0.71.0':
+    resolution: {integrity: sha512-wkUcCyhewNkbJcL3wLq7D6IwkR3Kb7YI4VWCKBBNEf4iU7FSBsS+yjvm7Jg3e4AUCQos5gh0B6aTJnhYOtpyOg==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@kprint/kprint-linux-x64-musl@0.65.0':
-    resolution: {integrity: sha512-1dXiq7vMiyA79nAJJFaYSf/8cVyanDfT+vVlc28VnwUMa+JNPvete0xTbrFC7LjE/PKTdIUUVHAWwu+Hgp8dCw==}
+  '@kprint/kprint-linux-x64-musl@0.71.0':
+    resolution: {integrity: sha512-7SrEib02HuNOabyu1XdGiulH3WD1xJsRgRcYDunpjFr8niMU6Is/DOH1nbiK2ucgjohexiCIFJyzFTggh3ncpA==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@kprint/kprint-win32-arm64@0.65.0':
-    resolution: {integrity: sha512-wNmrk0eshGNgChdV1QDVNzLX3NePGNJ5dnAhrUu3UWIxMRtZweVwy3l2ph/3keXnV81XiZXIc3NMju7/Rp5pMw==}
+  '@kprint/kprint-win32-arm64@0.71.0':
+    resolution: {integrity: sha512-ogle8iOwcV2HFfclZvtEn9AyIc3o26diVi/LtSPUl7p0pbDUHfnUTzdvRvO62DQyy/pdloWXhj6RLy8SXdUxXw==}
     cpu: [arm64]
     os: [win32]
 
-  '@kprint/kprint-win32-x64@0.65.0':
-    resolution: {integrity: sha512-xPP2HGq1uEbjteyubO3HH5+XtG8pvfK3DhHNVpY2PGUS7op6rqJ3jplFOUp5ZyNBE/PfTBvgT5bZ4Imp3ENzrA==}
+  '@kprint/kprint-win32-x64@0.71.0':
+    resolution: {integrity: sha512-pRX8oI3sJOsC4iOp7GZNLW2FRwK2WlRc0W2tsIBUoCqUs4dYT3UFgbYVZNbKhSpzewVqeaWUcOuuNUGCBZML9g==}
     cpu: [x64]
     os: [win32]
 
-  '@kprint/kprint@0.65.0':
-    resolution: {integrity: sha512-CDcdovPy/6TxVDj8Gg8ACPhBFeDDH8Z9zuG35amnk55gusGOSh+WIfEj1F5EwrnSdzCLyw8yW0F/Rwv69RF2YA==}
+  '@kprint/kprint@0.71.0':
+    resolution: {integrity: sha512-2qSOcrSOu/DAEU1dIoSnJTTWmQwyYfITjerOiZhAUBmSUeIwlfdID3KsIrVL1u9DySBw8y6QFxMFlCcEzIiLYg==}
     hasBin: true
 
   '@napi-rs/wasm-runtime@1.2.6':
@@ -993,6 +993,7 @@ packages:
   dts-resolver@3.0.0:
     resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
     engines: {node: ^22.18.0 || >=24.0.0}
+    deprecated: 'Deprecated: oxc-resolver now has a built-in .d.ts resolver. Use ResolverFactory#resolveDtsSync from oxc-resolver >= 11.25.0 instead. See https://github.com/sxzz/dts-resolver#migration'
     peerDependencies:
       oxc-resolver: '>=11.0.0'
     peerDependenciesMeta:
@@ -1430,80 +1431,80 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@kjanat/dreamcli@5.7.0':
+  '@kjanat/dreamcli@5.9.0':
     dependencies:
       ansispeck: 0.4.3
 
-  '@kjanat/fmt@0.65.0':
+  '@kjanat/fmt@0.71.0':
     dependencies:
-      '@kprint/kprint': 0.65.0
+      '@kprint/kprint': 0.71.0
 
-  '@kprint/kprint-android-arm64@0.65.0':
+  '@kprint/kprint-android-arm64@0.71.0':
     optional: true
 
-  '@kprint/kprint-android-x64@0.65.0':
+  '@kprint/kprint-android-x64@0.71.0':
     optional: true
 
-  '@kprint/kprint-darwin-arm64@0.65.0':
+  '@kprint/kprint-darwin-arm64@0.71.0':
     optional: true
 
-  '@kprint/kprint-darwin-x64@0.65.0':
+  '@kprint/kprint-darwin-x64@0.71.0':
     optional: true
 
-  '@kprint/kprint-freebsd-x64@0.65.0':
+  '@kprint/kprint-freebsd-x64@0.71.0':
     optional: true
 
-  '@kprint/kprint-linux-arm64-glibc@0.65.0':
+  '@kprint/kprint-linux-arm64-glibc@0.71.0':
     optional: true
 
-  '@kprint/kprint-linux-arm64-musl@0.65.0':
+  '@kprint/kprint-linux-arm64-musl@0.71.0':
     optional: true
 
-  '@kprint/kprint-linux-loong64-glibc@0.65.0':
+  '@kprint/kprint-linux-loong64-glibc@0.71.0':
     optional: true
 
-  '@kprint/kprint-linux-loong64-musl@0.65.0':
+  '@kprint/kprint-linux-loong64-musl@0.71.0':
     optional: true
 
-  '@kprint/kprint-linux-ppc64-glibc@0.65.0':
+  '@kprint/kprint-linux-ppc64-glibc@0.71.0':
     optional: true
 
-  '@kprint/kprint-linux-ppc64-musl@0.65.0':
+  '@kprint/kprint-linux-ppc64-musl@0.71.0':
     optional: true
 
-  '@kprint/kprint-linux-riscv64-glibc@0.65.0':
+  '@kprint/kprint-linux-riscv64-glibc@0.71.0':
     optional: true
 
-  '@kprint/kprint-linux-x64-glibc@0.65.0':
+  '@kprint/kprint-linux-x64-glibc@0.71.0':
     optional: true
 
-  '@kprint/kprint-linux-x64-musl@0.65.0':
+  '@kprint/kprint-linux-x64-musl@0.71.0':
     optional: true
 
-  '@kprint/kprint-win32-arm64@0.65.0':
+  '@kprint/kprint-win32-arm64@0.71.0':
     optional: true
 
-  '@kprint/kprint-win32-x64@0.65.0':
+  '@kprint/kprint-win32-x64@0.71.0':
     optional: true
 
-  '@kprint/kprint@0.65.0':
+  '@kprint/kprint@0.71.0':
     optionalDependencies:
-      '@kprint/kprint-android-arm64': 0.65.0
-      '@kprint/kprint-android-x64': 0.65.0
-      '@kprint/kprint-darwin-arm64': 0.65.0
-      '@kprint/kprint-darwin-x64': 0.65.0
-      '@kprint/kprint-freebsd-x64': 0.65.0
-      '@kprint/kprint-linux-arm64-glibc': 0.65.0
-      '@kprint/kprint-linux-arm64-musl': 0.65.0
-      '@kprint/kprint-linux-loong64-glibc': 0.65.0
-      '@kprint/kprint-linux-loong64-musl': 0.65.0
-      '@kprint/kprint-linux-ppc64-glibc': 0.65.0
-      '@kprint/kprint-linux-ppc64-musl': 0.65.0
-      '@kprint/kprint-linux-riscv64-glibc': 0.65.0
-      '@kprint/kprint-linux-x64-glibc': 0.65.0
-      '@kprint/kprint-linux-x64-musl': 0.65.0
-      '@kprint/kprint-win32-arm64': 0.65.0
-      '@kprint/kprint-win32-x64': 0.65.0
+      '@kprint/kprint-android-arm64': 0.71.0
+      '@kprint/kprint-android-x64': 0.71.0
+      '@kprint/kprint-darwin-arm64': 0.71.0
+      '@kprint/kprint-darwin-x64': 0.71.0
+      '@kprint/kprint-freebsd-x64': 0.71.0
+      '@kprint/kprint-linux-arm64-glibc': 0.71.0
+      '@kprint/kprint-linux-arm64-musl': 0.71.0
+      '@kprint/kprint-linux-loong64-glibc': 0.71.0
+      '@kprint/kprint-linux-loong64-musl': 0.71.0
+      '@kprint/kprint-linux-ppc64-glibc': 0.71.0
+      '@kprint/kprint-linux-ppc64-musl': 0.71.0
+      '@kprint/kprint-linux-riscv64-glibc': 0.71.0
+      '@kprint/kprint-linux-x64-glibc': 0.71.0
+      '@kprint/kprint-linux-x64-musl': 0.71.0
+      '@kprint/kprint-win32-arm64': 0.71.0
+      '@kprint/kprint-win32-x64': 0.71.0
 
   '@napi-rs/wasm-runtime@1.2.6(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)':
     dependencies:
